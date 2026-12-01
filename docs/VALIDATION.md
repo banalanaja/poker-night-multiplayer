@@ -34,6 +34,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Persistência e privacidade na 0.2.0-preview.7 | Três arquivos solo preservados e 1252 pares TCP examinados em uma mão do jogo original |
 | Final de torneio na 0.2.0-preview.8 | O motor confirmou um campeão e quatro eliminações. Uma réplica separada mostrou o campeão, os eliminados e o pote pago |
 | Instalação, remoção e reinstalação | Passaram; arquivo alterado recusado e originais preservados |
+| Atualização do ZIP público no Windows | Prévia 8 instalada e atualizada para a prévia 9. A integração carregou no jogo. A remoção preservou 21 arquivos originais |
 | Mão completa entre duas máquinas | Pendente |
 | Testes Radmin/Tailscale em duas máquinas | Pendentes |
 
@@ -118,6 +119,14 @@ Não vimos uma janela de recompensa na transição entre as mãos. O hash do log
 `stats_log.txt` da Steam permaneceu igual durante as duas mãos. O teste Lua exercitou
 diretamente o bloqueio das ofertas, das tentativas de desbloqueio e das chamadas Lua
 de conquista. A verificação das conquistas no perfil Steam segue pendente.
+
+O [teste do pacote distribuído](evidence/preview9-package-lifecycle.json) usou os ZIPs
+públicos das prévias 8 e 9 e comparou os hashes com os do GitHub. O aplicativo Windows
+instalou a prévia 8, baixou a ferramenta de instalação e atualizou a mesma cópia para a
+prévia 9. Com a Steam aberta, o executável da cópia foi iniciado diretamente e carregou
+a integração como anfitrião de uma sala local com um convidado auxiliar TCP. A remoção
+pela interface apagou somente os dois arquivos do mod e o manifesto. Os hashes e as
+datas de modificação dos 21 arquivos originais foram conferidos após cada etapa.
 
 O contexto restrito inicialmente impediu abrir sockets; o teste TCP passou quando executado
 com permissão de rede/processo. Isso é uma restrição do ambiente de teste, não uma falha do mod.

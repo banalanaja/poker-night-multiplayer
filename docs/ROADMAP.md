@@ -41,6 +41,7 @@
 [Critérios de distribuição e validação por VPN](https://github.com/banalanaja/poker-night-multiplayer/issues/2)
 
 - [x] Instalação e desinstalação reversíveis verificadas; recusa de hash alterado também testada.
+- [x] Exercitar [instalação, atualização, abertura local e remoção](evidence/preview9-package-lifecycle.json) com os ZIPs públicos em uma cópia Windows compatível.
 - [ ] Validar duas máquinas por Radmin VPN e Tailscale.
 - [x] Verificar campos de cartas em mensagens TCP locais, lógicas da réplica e diagnóstico exportado.
 - [ ] Revalidar a exclusão de cartas nos pacotes, na réplica e nos logs durante uma partida em dois PCs.

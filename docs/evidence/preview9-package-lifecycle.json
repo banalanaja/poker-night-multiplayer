@@ -1,0 +1,26 @@
+{
+  "platform": "Windows x64",
+  "steamBuild": "25257439",
+  "testedGameDirectory": "temporary copy of a compatible Steam installation",
+  "packageSource": "GitHub Releases",
+  "publicPackageSha256": {
+    "0.2.0-preview.8": "723c38b0d3a63d90af260a035c5aed0959130b813a92d19f1690579a3126dcf3",
+    "0.2.0-preview.9": "04861bdeab4772a41e1d472defcc3647228c601ef4db3c7cf1d13123cfc6ac0e"
+  },
+  "desktopInstallVersion": "0.2.0-preview.8",
+  "desktopUpdateVersion": "0.2.0-preview.9",
+  "toolDownloadedAndSha256Verified": true,
+  "updatedArchiveDifferentFromPreviousVersion": true,
+  "modArchiveAndDescriptorVerifiedAgainstManifest": true,
+  "gameBoot": {
+    "method": "launch copied executable directly while Steam is running",
+    "gameInstances": 1,
+    "headlessTcpGuests": 1,
+    "multiplayerIntegrationLoaded": true,
+    "progressGuardReportedActive": true,
+    "snapshotErrorReported": false
+  },
+  "desktopRemovedModArchiveDescriptorAndManifest": true,
+  "originalFilesVerifiedBySha256AndModificationTime": 21,
+  "productionInstallationModified": false
+}

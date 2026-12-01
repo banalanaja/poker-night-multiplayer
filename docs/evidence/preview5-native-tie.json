@@ -1,0 +1,22 @@
+{
+  "modVersion": "0.2.0-preview.5",
+  "steamBuild": "25257439",
+  "gameInstances": 1,
+  "guestWindows": 0,
+  "localTestDeck": true,
+  "nativeHandEvaluationAndSettlement": true,
+  "controlledSeatsAtStart": 5,
+  "disconnectedSeat": "max",
+  "disconnectStreet": "flop",
+  "chipsToCallAtDisconnect": 0,
+  "fallbackAction": "check",
+  "fallbackAcceptedByEngine": true,
+  "maximumPot": 1000,
+  "handsRevealedAtShowdown": 5,
+  "finalStacks": { "max": 10000, "strongBad": 10000, "heavy": 10000, "tycho": 10000, "player": 10000 },
+  "eliminatedSeats": 0,
+  "finalPot": 0,
+  "finalTotalChips": 50000,
+  "finalStreet": "complete",
+  "privateCardValuesIncluded": false
+}

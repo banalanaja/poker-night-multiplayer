@@ -27,9 +27,11 @@
 [Validação de personagens e situações de torneio](https://github.com/banalanaja/poker-night-multiplayer/issues/1)
 
 - [ ] Validar qualquer personagem e até cinco humanos.
+- [x] Confirmar jogadas dos cinco lugares no motor original com quatro convidados TCP auxiliares.
 - [x] Adaptar bot para o lugar original quando livre e confirmar suas ações em uma mão no jogo real.
 - [ ] Sincronizar eventos de ação, animações e resultados.
-- [ ] Testar all-in, potes paralelos, empates, eliminação e desconexão.
+- [x] Testar all-in, potes paralelos e eliminação no motor original.
+- [x] Confirmar empate e o comportamento após desconexão com e sem aposta a cobrir no motor original.
 
 ## M3 — Distribuição da alpha
 

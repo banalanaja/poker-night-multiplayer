@@ -39,5 +39,7 @@ e proteção de transporte conforme sua configuração; o mod não cria VPN nem 
 
 No diagnóstico, sair libera o lugar imediatamente. O estado de partida reserva o lugar até
 o fim da mão, usa check se possível e fold caso contrário, e passa o lugar para bot na mão
-seguinte. O driver executa essa política por IPC; a validação de desconexões no jogo real
-ainda está pendente. Fechar o auxiliar anfitrião encerra as conexões dos convidados.
+seguinte. O driver executa essa política por IPC. Fechar o auxiliar anfitrião encerra as
+conexões dos convidados. Os testes no motor original confirmaram o check sem aposta a
+cobrir, o fold diante de uma aposta e a ação do bot na mão seguinte.
+[Desconexão com aposta](evidence/preview5-native-disconnect.json) · [Desconexão sem aposta](evidence/preview5-native-tie.json)

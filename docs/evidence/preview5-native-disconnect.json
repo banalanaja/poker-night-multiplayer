@@ -1,0 +1,18 @@
+{
+  "modVersion": "0.2.0-preview.5",
+  "steamBuild": "25257439",
+  "gameInstances": 1,
+  "guestWindows": 0,
+  "controlledSeatsAtStart": 5,
+  "disconnectedSeat": "max",
+  "chipsToCallAtDisconnect": 200,
+  "seatReservedForFirstHand": true,
+  "fallbackAction": "fold",
+  "fallbackAcceptedByEngine": true,
+  "firstHandCompleted": true,
+  "firstHandFinalPot": 0,
+  "firstHandFinalTotalChips": 50000,
+  "seatReleasedInSecondHand": true,
+  "nativeBotActionInSecondHand": "check",
+  "privateCardValuesIncluded": false
+}

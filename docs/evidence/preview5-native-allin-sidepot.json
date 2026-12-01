@@ -1,0 +1,20 @@
+{
+  "modVersion": "0.2.0-preview.5",
+  "steamBuild": "25257439",
+  "gameInstances": 1,
+  "guestWindows": 0,
+  "controlledSeats": 5,
+  "firstHandSeatsWithAcceptedActions": ["max", "strongBad", "heavy", "tycho", "player"],
+  "testedHand": 2,
+  "startingStacks": { "max": 10000, "strongBad": 9800, "heavy": 10600, "tycho": 9800, "player": 9800 },
+  "acceptedAllIns": 5,
+  "nativeMainPotObserved": 49000,
+  "nativeSidePotObserved": 400,
+  "uncalledChipsReturned": 600,
+  "finalStacks": { "max": 49400, "strongBad": 0, "heavy": 600, "tycho": 0, "player": 0 },
+  "eliminatedSeats": 3,
+  "finalPot": 0,
+  "finalTotalChips": 50000,
+  "finalStreet": "complete",
+  "privateCardValuesIncluded": false
+}

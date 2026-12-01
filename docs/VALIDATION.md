@@ -27,6 +27,9 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Entrada pelo botão nativo do anfitrião | Call aceito pelo runtime e rodada avançou |
 | Réplica visual, executada em seguida na mesma máquina | Heavy identificado, duas cartas próprias, cinco comunitárias e fichas corretas |
 | Réplica e entradas nativas do convidado na 0.2.0-preview.4 | Uma janela real recebeu estados de teste por TCP, exibiu a mesa e enviou Call, Bet, Check e Fold |
+| All-in e pote paralelo com cinco lugares controlados | Cinco all-ins aceitos, pote principal de 49000, paralelo de 400, devolução de 600 e três eliminações |
+| Desconexão durante uma aposta | Fold aceito pelo motor na mão atual e check do bot no mesmo lugar na mão seguinte |
+| Empate e desconexão sem aposta a cobrir | Check automático aceito. O motor devolveu 200 fichas a cada um dos cinco lugares no empate |
 | Instalação, remoção e reinstalação | Passaram; arquivo alterado recusado e originais preservados |
 | Mão completa entre duas máquinas | Pendente |
 | Testes Radmin/Tailscale em duas máquinas | Pendentes |
@@ -67,6 +70,20 @@ Check na segunda.
 
 Na tentativa de executar as duas cópias locais simultaneamente, a segunda execução encerrou
 com código 0 antes de abrir a janela. A partida com os dois jogos continua em aberto.
+
+Na 0.2.0-preview.5, os cinco lugares enviaram ações válidas ao motor em uma mesa com um
+jogo aberto e quatro convidados TCP auxiliares. Na [mão de all-in](evidence/preview5-native-allin-sidepot.json),
+a interface nativa exibiu o pote paralelo. A mão terminou com três eliminações, pote zero
+e 50000 fichas.
+
+No [teste de desconexão](evidence/preview5-native-disconnect.json), Max caiu quando
+precisava cobrir 200 fichas. O motor aceitou o fold automático e encerrou a mão. Na mão
+seguinte, o lugar foi liberado e o bot nativo executou um check.
+
+O [teste de empate](evidence/preview5-native-tie.json) fixou a distribuição apenas na
+cópia de teste. O motor original avaliou as mãos e dividiu o pote de 1000 em cinco partes
+de 200. Max desconectou no flop sem uma aposta a cobrir, e o motor aceitou o check
+automático. O cenário confirma o cálculo e o pagamento no anfitrião.
 
 O contexto restrito inicialmente impediu abrir sockets; o teste TCP passou quando executado
 com permissão de rede/processo. Isso é uma restrição do ambiente de teste, não uma falha do mod.

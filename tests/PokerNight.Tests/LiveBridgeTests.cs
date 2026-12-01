@@ -124,6 +124,16 @@ static class LiveBridgeTests
             try { await serverRun.WaitAsync(timeout.Token); }
             catch (InvalidDataException) { engineFailureObserved = true; }
             if (!engineFailureObserved || !host.EndRequested(session)) throw new Exception("Engine failure left the room open.");
+            try { await guestRun.WaitAsync(timeout.Token); }
+            catch (OperationCanceledException) when (!timeout.IsCancellationRequested) { }
+            if (File.Exists(Path.Combine(hostPath, "host-frame.json")) || File.Exists(Path.Combine(hostPath, "view.json")) ||
+                File.Exists(viewFile)) throw new Exception("Private card frames remained after transport shutdown.");
+            foreach (string directory in new[] { hostPath, guestPath })
+            {
+                var summary = Read<JsonElement>(Path.Combine(directory, "table-summary.json")).GetProperty("public");
+                if (summary.GetProperty("turnId").GetInt64() != 4 || summary.EnumerateObject().Count() != 5)
+                    throw new Exception("Session cleanup retained private data or lost table progress.");
+            }
         }
         finally
         {

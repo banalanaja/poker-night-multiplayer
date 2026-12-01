@@ -1,5 +1,11 @@
 # Mudanças por versão
 
+## 0.2.0-preview.7
+
+- A ponte TCP valida as revelações contra a mão do jogador e esconde as cartas durante o início da distribuição.
+- Ao encerrar a sessão, os arquivos de comunicação com cartas são removidos. O diagnóstico conserva apenas os números e a etapa da mesa.
+- A inicialização multiplayer impede a criação de um arquivo de progresso solo quando ele ainda não existe.
+
 ## 0.2.0-preview.6
 
 - A réplica mantém um histórico das ações da mão para animar jogadas que chegaram entre duas leituras do jogo.

@@ -41,4 +41,6 @@ ocorreu numa máquina, o ZIP dela é o mais importante; os dois ajudam a compara
 
 Os eventos persistem entre aberturas para preservar falhas anteriores. Arquivos internos
 como `host-frame.json` podem conter cartas completas e **não devem ser enviados**.
-O botão de exportação já faz a seleção segura do que compartilhar.
+No encerramento normal da sessão, a ponte remove os arquivos internos com cartas e
+conserva apenas os números da mão, do turno e da sequência, a etapa e o lugar ativo
+para permitir a exportação depois que o jogo fecha.

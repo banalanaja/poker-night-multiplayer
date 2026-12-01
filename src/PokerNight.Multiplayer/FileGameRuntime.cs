@@ -47,22 +47,36 @@ public sealed class FileGameRuntime(string directory)
             File.WriteAllBytes(temporary, data);
             // The engine's Lua reader does not grant FILE_SHARE_DELETE on Windows.
             // Poll through short render-frame intervals before giving up on this IPC write.
-            long started = Stopwatch.GetTimestamp();
-            while (true)
-            {
-                try { File.Move(temporary, path, overwrite: true); break; }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-                {
-                    if (Stopwatch.GetElapsedTime(started) >= TimeSpan.FromSeconds(1))
-                        throw new IOException($"Não foi possível atualizar o IPC local ({name}).", e);
-                    Thread.Sleep(5);
-                }
-            }
+            ReplaceWhenClosed(() => File.Move(temporary, path, overwrite: true), name);
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 
-    public void Configure(RuntimeConfiguration configuration) => Write("session-config.json", configuration);
+    private static void ReplaceWhenClosed(Action operation, string name)
+    {
+        long started = Stopwatch.GetTimestamp();
+        while (true)
+        {
+            try { operation(); return; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                if (Stopwatch.GetElapsedTime(started) >= TimeSpan.FromSeconds(1))
+                    throw new IOException($"Não foi possível atualizar o IPC local ({name}).", e);
+                Thread.Sleep(5);
+            }
+        }
+    }
+
+    public void Configure(RuntimeConfiguration configuration)
+    {
+        Directory.CreateDirectory(DirectoryPath);
+        if (Configuration?.SessionId != configuration.SessionId)
+        {
+            ClearPrivateFrames();
+            File.Delete(Path.Combine(DirectoryPath, "table-summary.json"));
+        }
+        Write("session-config.json", configuration);
+    }
     public void Start(Guid sessionId) => Write("start.json", new { sessionId });
     public HostTableFrame? ReadHostFrame() => Read<HostTableFrame>("host-frame.json");
     public RuntimeAction? ReadLocalAction() => Read<RuntimeAction>("local-action.json");
@@ -74,8 +88,48 @@ public sealed class FileGameRuntime(string directory)
         Write("command.json", command);
         return command;
     }
-    public void Show(ClientView view) => Write("view.json", view);
-    public void End(Guid sessionId) => Write("end.json", new { sessionId });
+    public void Show(ClientView view)
+    {
+        if (Configuration?.SessionId == view.Public.SessionId && !EndRequested(view.Public.SessionId))
+            Write("view.json", view);
+    }
+
+    public void End(Guid sessionId)
+    {
+        if (Configuration?.SessionId == sessionId && !EndRequested(sessionId))
+            Write("end.json", new { sessionId });
+    }
+
+    internal void Complete(Guid sessionId)
+    {
+        if (Configuration?.SessionId != sessionId) return;
+        var table = Read<ClientView>("view.json")?.Public;
+        if (table?.SessionId != sessionId) table = ReadHostFrame()?.Public;
+        End(sessionId);
+        try
+        {
+            if (table?.SessionId == sessionId)
+            {
+                Write("table-summary.json", new
+                {
+                    @public = new { table.HandId, table.TurnId, table.Sequence, table.Street, table.ActiveSeat }
+                });
+            }
+        }
+        finally { ClearPrivateFrames(); }
+    }
+
+    private void ClearPrivateFrames()
+    {
+        if (!Directory.Exists(DirectoryPath)) return;
+        foreach (string name in new[] { "host-frame.json", "view.json" })
+        {
+            foreach (string path in Directory.EnumerateFiles(DirectoryPath, name + ".*.tmp"))
+                ReplaceWhenClosed(() => File.Delete(path), name);
+            ReplaceWhenClosed(() => File.Delete(Path.Combine(DirectoryPath, name + ".tmp")), name);
+            ReplaceWhenClosed(() => File.Delete(Path.Combine(DirectoryPath, name)), name);
+        }
+    }
     public bool EndRequested(Guid sessionId) => Read<EndRequest>("end.json")?.SessionId == sessionId;
     public void ActionError(Guid sessionId, long turnId) => Write("action-error.json", new { sessionId, turnId });
 }

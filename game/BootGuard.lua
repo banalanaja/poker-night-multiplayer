@@ -10,13 +10,22 @@ local config=read("session-config.json")
 if not config or (config.role~="host" and config.role~="client") then return end
 local ended=read("end.json")
 if ended and ended.sessionId==config.sessionId then return end
+local function isSoloProgress(resource)
+  if type(resource)~="string" then return false end
+  local name=resource:lower():gsub("\\","/")
+  return name=="persistent.prop" or name:sub(-16)=="/persistent.prop"
+end
+local create=Create
+if type(create)=="function" then
+  Create=function(resource,...)
+    if isSoloProgress(resource) then return false end
+    return create(resource,...)
+  end
+end
 local save=Save
 if type(save)=="function" then
   Save=function(resource,...)
-    if type(resource)=="string" then
-      local name=resource:lower():gsub("\\","/")
-      if name=="persistent.prop" or name:sub(-16)=="/persistent.prop" then return end
-    end
+    if isSoloProgress(resource) then return end
     return save(resource,...)
   end
 end

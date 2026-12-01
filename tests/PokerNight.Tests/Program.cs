@@ -88,6 +88,39 @@ await Test("private projection excludes other players' hands", async () =>
     Check(!hand.Cards.Intersect(frame.HoleCards[Seat.Max]).Any(), "Opponent cards leaked");
     hand.Cards[0] = new(5, 1); Check(frame.HoleCards[Seat.Heavy][0].Rank == 14, "Mutable alias");
 });
+await Test("only confirmed showdown cards enter public frames", () => Sync(() =>
+{
+    Dictionary<Seat, Card[]> cards = new()
+    {
+        [Seat.Max] = [new(2, 1), new(3, 2)], [Seat.Heavy] = [new(6, 3), new(7, 4)], [Seat.Tycho] = [new(10, 1), new(11, 2)]
+    };
+    var state = table with
+    {
+        Street = "showdown", ActiveSeat = null, CommunityCards = [new(12, 3)],
+        Players = Enum.GetValues<Seat>().Select(seat => new PublicPlayerState(seat, 1000, 0, seat == Seat.Tycho, false, false)).ToArray(),
+        RevealedHands = new()
+        {
+            [Seat.Max] = [cards[Seat.Max][1], cards[Seat.Max][0]],
+            [Seat.Heavy] = cards[Seat.Max], [Seat.Tycho] = cards[Seat.Tycho], [Seat.StrongBad] = cards[Seat.Max]
+        }
+    };
+    var projected = PrivacyProjection.ForSeat(new(state, cards), Seat.Heavy);
+    Check(projected.Public.RevealedHands.Keys.SequenceEqual([Seat.Max]), "Wrong or folded cards reached showdown");
+    var betting = PrivacyProjection.ForSeat(new(state with { Street = "river", ActiveSeat = Seat.Heavy }, cards), Seat.Heavy);
+    Check(betting.Public.RevealedHands.Count == 0 && betting.Private.Cards.SequenceEqual(cards[Seat.Heavy]), "Opponent card leaked while betting");
+    var beforeShowdown = state with { Street = "flop" };
+    Check(PrivacyProjection.ForSeat(new(beforeShowdown, cards), Seat.Heavy).Public.RevealedHands.Count == 0,
+        "A pause between bets revealed opponents' hands");
+    var allIn = beforeShowdown with
+    {
+        Players = beforeShowdown.Players.Select(player => player with { AllIn = player.Seat != Seat.Heavy }).ToArray()
+    };
+    Check(PrivacyProjection.ForSeat(new(allIn, cards), Seat.Heavy).Public.RevealedHands.Keys.SequenceEqual([Seat.Max]),
+        "A confirmed early all-in reveal was lost");
+    var dealing = PrivacyProjection.ForSeat(new(state with { Street = "dealing" }, cards), Seat.Heavy);
+    Check(dealing.Public.RevealedHands.Count == 0 && dealing.Public.CommunityCards.Length == 0 &&
+        dealing.Private.Cards.Length == 0, "Previous hand carried into a new deal");
+}));
 await Test("unknown enum and arbitrary extra fields rejected", () => Sync(() =>
 {
     foreach (string json in new[] { "{}", "{\"seat\":99}", "{\"seat\":\"dealer\"}", "{\"seat\":\"max\",\"code\":\"execute()\"}" })

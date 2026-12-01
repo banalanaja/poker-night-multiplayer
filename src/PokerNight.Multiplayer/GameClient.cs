@@ -16,7 +16,7 @@ public sealed class GameClient(FileGameRuntime runtime)
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { throw new IOException("A conexão não respondeu em 10 segundos. Confira o IP, a VPN e o firewall."); }
         using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var stream = socket.GetStream();
-        var sendLock = new SemaphoreSlim(1);
+        using var sendLock = new SemaphoreSlim(1);
         async Task Send(WireMessage message)
         {
             await sendLock.WaitAsync(lifetime.Token);
@@ -34,8 +34,16 @@ public sealed class GameClient(FileGameRuntime runtime)
         if (welcomeMessage?.Type != "welcome") throw new InvalidDataException("O anfitrião recusou a conexão. Confiram a mesma versão do mod e do jogo.");
         Guid session = welcomeMessage.Read<Welcome>().SessionId;
         runtime.Configure(new(session, "client", seat, new() { [seat] = true }));
-        await Send(WireMessage.From("selectSeat", new SeatRequest(seat)));
-        await Send(WireMessage.From("ready", new ReadyRequest(true)));
+        try
+        {
+            await Send(WireMessage.From("selectSeat", new SeatRequest(seat)));
+            await Send(WireMessage.From("ready", new ReadyRequest(true)));
+        }
+        catch
+        {
+            runtime.Complete(session);
+            throw;
+        }
         long lastLocal = 0;
         var names = Enum.GetValues<Seat>().ToDictionary(x => x, x => x.ToString());
         PublicTableState? current = null;
@@ -95,11 +103,7 @@ public sealed class GameClient(FileGameRuntime runtime)
             lifetime.Cancel(); socket.Dispose();
             try { await input; }
             catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-            finally
-            {
-                sendLock.Dispose();
-                runtime.End(session);
-            }
+            finally { runtime.Complete(session); }
         }
     }
 }

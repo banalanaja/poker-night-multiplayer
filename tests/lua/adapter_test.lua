@@ -50,6 +50,7 @@ test("partial deal does not publish an incomplete private hand", function()
   players[3].hole=container({{5,1}})
   local snapshot=adapter.capture(tableObject,{sessionId="test",handId=1,turnId=1,sequence=2,street="dealing"})
   assert(#snapshot.holeCards.heavy==0)
+  assert(#snapshot.holeCards.max==0,"A complete hand from a previous frame must also stay hidden while dealing")
   players[3].hole=previous
 end)
 

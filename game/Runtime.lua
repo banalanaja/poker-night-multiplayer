@@ -8,7 +8,7 @@ PNM_Runtime = runtime
 local names = { Max="max", Strongbad="strongBad", Heavy="heavy", Tycho="tycho", Player="player" }
 local seatNames={max="Max",strongBad="Strongbad",heavy="Heavy",tycho="Tycho",player="Player"}
 local seatIndices={max=1,strongBad=2,heavy=3,tycho=4,player=5}
-local view,inputProxy,currentHand,uiTurn,lastViewSequence,lastVisualTurn
+local view,inputProxy,currentHand,uiTurn,lastViewSequence,lastVisualTurn,lastReplicaStreet
 local recentActions,potAwards,handTotal={}, {}, nil
 local lastVisualPots=0
 local original = {}
@@ -44,6 +44,7 @@ local function markArrays(frame)
   if not frame.public.activeSeat then frame.public.activeSeat=json.null end
 end
 local function snapshot()
+  if runtime.ended or endRequested() then return end
   if not (GameObject and GameObject.GetTable) then return end
   local gameTable=GameObject:GetTable()
   if not gameTable or not gameTable.players or #gameTable.players~=5 then return end
@@ -128,7 +129,7 @@ end
 local function replica(gameTable)
   if not runtime.tableReady or not view or (lastViewSequence and view.public.sequence<=lastViewSequence) then return end
   local newHand=currentHand~=view.public.handId;currentHand=view.public.handId;gameTable.handNumber=currentHand
-  if newHand then
+  if newHand or (view.public.street=="dealing" and lastReplicaStreet~="dealing") then
     lastVisualPots=0
     adapter.updateGuestPrivateHand(gameTable,config.localSeat,{})
     gameTable:ClearCommunityCards()
@@ -194,6 +195,7 @@ local function replica(gameTable)
   AgentSetProperty("txt_potAmount",kText,potText)
   CameraManager_SetActiveCamera()
   lastViewSequence=view.public.sequence
+  lastReplicaStreet=view.public.street
 end
 local function startIfRequested()
   if runtime.inGame then return end
@@ -280,7 +282,7 @@ local function install()
   local initialize=GameTable.Initialize
   GameTable.Initialize=function(self,...)
     initialize(self,...);inputProxy=createInputProxy(self)
-    lastViewSequence=nil;currentHand=nil;lastVisualTurn=nil;lastVisualPots=0
+    lastViewSequence=nil;currentHand=nil;lastVisualTurn=nil;lastReplicaStreet=nil;lastVisualPots=0
   end
   inputProxy=createInputProxy(GameObject:GetTable())
   if config.role=="host" then
@@ -341,7 +343,16 @@ local function install()
   write("status.json",{loaded=true,installed=true,lua=_VERSION,sessionId=config.sessionId,role=config.role,progressIsolated=true})
   local elapsed=0
   while true do
-    if endRequested() then disableInput();write("status.json",{loaded=true,installed=true,ended=true,sessionId=config.sessionId});return end
+    if endRequested() then
+      runtime.ended=true
+      local latest=read("session-config.json")
+      if latest and latest.sessionId==config.sessionId then
+        for _,name in ipairs({"host-frame.json","host-frame.json.tmp"}) do os.remove(path(name)) end
+      end
+      disableInput()
+      write("status.json",{loaded=true,installed=true,ended=true,sessionId=config.sessionId,role=config.role})
+      return
+    end
     startIfRequested()
     local incoming=read("view.json")
     if incoming and incoming.public.sessionId==config.sessionId and incoming.private.seat==config.localSeat then view=incoming end

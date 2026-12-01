@@ -19,6 +19,7 @@
 - [x] Implementar réplica da mesa, cartas privadas, HUD e entradas locais.
 - [x] Exercitar a réplica e os botões nativos do convidado com estados de teste por TCP.
 - [ ] Validar todos esses caminhos entre duas instâncias reais.
+- [x] Verificar por hash e data que uma mão multiplayer preserva os arquivos solo locais.
 - [ ] Isolar saves, conquistas, recompensas e logs de cartas.
 - [ ] Completar uma mão entre duas máquinas; documentar evidência.
 
@@ -40,7 +41,8 @@
 
 - [x] Instalação e desinstalação reversíveis verificadas; recusa de hash alterado também testada.
 - [ ] Validar duas máquinas por Radmin VPN e Tailscale.
-- [ ] Testar vazamento de cartas nos pacotes, na réplica e nos logs.
+- [x] Verificar campos de cartas em mensagens TCP locais, lógicas da réplica e diagnóstico exportado.
+- [ ] Revalidar a exclusão de cartas nos pacotes, na réplica e nos logs durante uma partida em dois PCs.
 - [ ] Publicar pacote de alpha somente após M1 e validação relevante de M2.
 
 Os pacotes publicados em [Releases](https://github.com/banalanaja/poker-night-multiplayer/releases)

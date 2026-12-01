@@ -40,6 +40,9 @@ para evitar repetir uma operação que pode ter alterado a mesa.
 Não há sincronização de RNG nem lockstep com baralho completo. A réplica opera
 sem conhecer cartas adversárias ocultas. O anfitrião é confiável. A VPN fornece conectividade
 e proteção de transporte conforme sua configuração; o mod não cria VPN nem abre portas no roteador.
+A ponte omite as cartas da distribuição e só transmite revelações no resultado ou
+quando um all-in encerra as apostas. O jogador precisa continuar na mão, o turno deve
+estar inativo e as duas cartas precisam conferir com as do anfitrião.
 
 ## Desconexão
 

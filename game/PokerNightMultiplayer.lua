@@ -19,15 +19,16 @@ end
 
 function M.capture(gameTable, context)
   assert(context and context.sessionId and context.handId and context.turnId and context.sequence)
+  local dealt = context.street ~= "dealing" and context.street ~= "idle"
   local public = {
     sessionId = context.sessionId, handId = context.handId, turnId = context.turnId,
     sequence = context.sequence, activeSeat = context.activeSeat, street = context.street,
     pot = gameTable:GetPotManager():GetAmount(), toCall = 0, minimumRaise = 0,
-    communityCards = copyCards(gameTable:GetCommunityCards().cards), players = {}, revealedHands = {}
+    communityCards = dealt and copyCards(gameTable:GetCommunityCards().cards) or {}, players = {}, revealedHands = {}
   }
   local private, stacks = {}, 0
   local resolving = context.street == "showdown" or context.street == "complete"
-  local mayReveal = not context.activeSeat and context.street ~= "dealing" and context.street ~= "idle"
+  local mayReveal = dealt and not context.activeSeat
   for i, player in ipairs(gameTable:GetPlayers()) do
     local seat = assert(seats[i], "Unexpected table size")
     assert(player:GetName() == names[i], "Unexpected seat ordering")
@@ -36,7 +37,7 @@ function M.capture(gameTable, context)
       folded = player:IsFolded(), allIn = player:IsAllIn(), eliminated = player:IsBusted()
     }
     stacks = stacks + public.players[#public.players].chips
-    local holeCards=copyCards(player:GetHand().holeCards)
+    local holeCards=dealt and copyCards(player:GetHand().holeCards) or {}
     -- Dealing yields between cards; only publish complete hands.
     private[seat] = #holeCards==2 and holeCards or {}
     if mayReveal and (gameTable.cardsTurnedOver or resolving and (player.showingHoleCards or player.showingHandCards))

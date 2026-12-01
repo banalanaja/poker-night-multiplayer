@@ -7,14 +7,43 @@ public static class PrivacyProjection
 {
     public static (PublicTableState Public, PrivateHand Private) ForSeat(HostTableFrame frame, Seat seat)
     {
-        frame.Public.ValidateEvents();
+        var table = frame.Public;
+        table.ValidateEvents();
+        bool dealt = table.Street is not ("idle" or "dealing");
         if (!frame.HoleCards.TryGetValue(seat, out var hand)) hand = [];
         if (hand.Length is not (0 or 2)) throw new InvalidDataException("Mão privada inválida.");
+        if (!dealt)
+        {
+            hand = [];
+            table = table with { CommunityCards = [], RevealedHands = [] };
+        }
         foreach (var card in hand) card.Validate();
-        foreach (var card in frame.Public.CommunityCards) card.Validate();
+        foreach (var card in table.CommunityCards) card.Validate();
+        if (table.RevealedHands.Count > 0)
+        {
+            var revealed = new Dictionary<Seat, Card[]>();
+            var activePlayers = table.Players.Where(player => !player.Folded && !player.Eliminated);
+            bool bettingClosed = table.Street is "showdown" or "complete" ||
+                (activePlayers.Any(player => player.AllIn) && activePlayers.Count(player => !player.AllIn) <= 1);
+            if (bettingClosed && table.ActiveSeat is null)
+                foreach (var player in table.Players)
+                    if (!player.Folded && table.RevealedHands.TryGetValue(player.Seat, out var publicCards) &&
+                        frame.HoleCards.TryGetValue(player.Seat, out var actualCards) &&
+                        IsSameHand(publicCards, actualCards))
+                    {
+                        foreach (var card in publicCards) card.Validate();
+                        revealed[player.Seat] = [.. publicCards];
+                    }
+            table = table with { RevealedHands = revealed };
+        }
         // Deep-copy private cards: do not expose a mutable host container to callers.
-        return (frame.Public, new(frame.Public.SessionId, frame.Public.HandId, frame.Public.Sequence, seat, [.. hand]));
+        return (table, new(table.SessionId, table.HandId, table.Sequence, seat, [.. hand]));
     }
+
+    private static bool IsSameHand(Card[]? publicCards, Card[]? actualCards) =>
+        publicCards is { Length: 2 } && actualCards is { Length: 2 } &&
+        ((publicCards[0] == actualCards[0] && publicCards[1] == actualCards[1]) ||
+         (publicCards[0] == actualCards[1] && publicCards[1] == actualCards[0]));
 }
 
 public sealed class ActionAuthority

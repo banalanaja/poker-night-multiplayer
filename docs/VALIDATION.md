@@ -31,6 +31,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Desconexão durante uma aposta | Fold aceito pelo motor na mão atual e check do bot no mesmo lugar na mão seguinte |
 | Empate e desconexão sem aposta a cobrir | Check automático aceito. O motor devolveu 200 fichas a cada um dos cinco lugares no empate |
 | Histórico e resultado dos potes na 0.2.0-preview.6 | A réplica real recebeu as cinco ações de uma vez e mostrou os potes de 49000 e 400 e seus vencedores |
+| Persistência e privacidade na 0.2.0-preview.7 | Três arquivos solo preservados e 1252 pares TCP examinados em uma mão do jogo original |
 | Instalação, remoção e reinstalação | Passaram; arquivo alterado recusado e originais preservados |
 | Mão completa entre duas máquinas | Pendente |
 | Testes Radmin/Tailscale em duas máquinas | Pendentes |
@@ -93,6 +94,15 @@ exibiu os potes pagos, as fichas finais, os vencedores e as cartas comunitárias
 Os estados observados durante o pagamento somaram 50000 fichas, incluindo o saldo do pote.
 A reprodução ignorou os estados intermediários, e o teste automatizado verifica também
 a ordem e os tipos das ações recebidas.
+
+O [teste de privacidade da 0.2.0-preview.7](evidence/preview7-native-privacy.json) acompanhou
+uma mão no motor original com quatro convidados auxiliares. Os três arquivos do perfil
+solo mantiveram seus hashes e datas. O perfil de teste inicialmente vazio ganhou apenas
+as preferências nativas de inicialização. Não surgiu arquivo de progresso.
+Um convidado teve seus campos TCP verificados do início ao fim, sem armazenar valores
+de cartas no registro. Os cinco auxiliares removeram seus estados com cartas ao encerrar.
+Os dois ZIPs exportados após a sessão conservaram o turno 20 e a etapa `complete`.
+A auditoria de conquistas da Steam e os mesmos testes em dois PCs seguem em aberto.
 
 O contexto restrito inicialmente impediu abrir sockets; o teste TCP passou quando executado
 com permissão de rede/processo. Isso é uma restrição do ambiente de teste, não uma falha do mod.

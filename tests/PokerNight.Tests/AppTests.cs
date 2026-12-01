@@ -38,6 +38,23 @@ static class AppTests
                 !runtime.GetProperty("SnapshotError").GetBoolean() ||
                 runtime.GetProperty("stage").GetString() != "native_game_start" ||
                 !runtime.GetProperty("gameStartFailed").GetBoolean()) throw new Exception("Missing useful diagnostic context.");
+            File.Delete(Path.Combine(root, "view.json"));
+            File.Delete(Path.Combine(root, "host-frame.json"));
+            File.WriteAllText(Path.Combine(root, "table-summary.json"), JsonSerializer.Serialize(new
+            {
+                @public = new { handId = 7, turnId = 12, sequence = 22, activeSeat = "raise", street = "complete", cards = secret }
+            }));
+            string endedPath = Path.Combine(root, "ended-diagnostic.zip");
+            DiagnosticBundle.Export(endedPath, new(AppRelease.Version, root, root, 27841, "lan", "client"), journal);
+            using var endedZip = ZipFile.OpenRead(endedPath);
+            using var readerAfterEnd = new StreamReader(endedZip.GetEntry("diagnostico.json")!.Open());
+            var endedText = readerAfterEnd.ReadToEnd();
+            using var endedReport = JsonDocument.Parse(endedText);
+            var endedTable = endedReport.RootElement.GetProperty("table");
+            if (endedText.Contains(secret) || endedTable.GetProperty("turnId").GetInt64() != 12 ||
+                endedTable.GetProperty("street").GetString() != "complete" ||
+                endedTable.GetProperty("activeSeat").ValueKind != JsonValueKind.Null)
+                throw new Exception("End-of-session diagnostics failed to preserve a sanitized table summary.");
             return Task.CompletedTask;
         }
         finally { foreach (var file in Directory.EnumerateFiles(root)) File.Delete(file); Directory.Delete(root); }

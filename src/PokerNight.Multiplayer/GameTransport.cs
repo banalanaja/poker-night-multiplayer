@@ -60,8 +60,9 @@ public sealed class GameTransport : IAsyncDisposable
         lobby = new(gameSha256, host, sessionId);
         lobby.Join(host, new(WireCodec.Version, gameSha256, hostName));
         lobby.SelectSeat(host, hostSeat); lobby.SetReady(host, true);
-        runtime.Configure(new(lobby.SessionId, "host", hostSeat, new() { [hostSeat] = true }));
         listener = new(address, port); listener.Start();
+        try { runtime.Configure(new(lobby.SessionId, "host", hostSeat, new() { [hostSeat] = true })); }
+        catch { listener.Stop(); throw; }
     }
 
     public bool TryStart()
@@ -105,7 +106,7 @@ public sealed class GameTransport : IAsyncDisposable
             linked.Cancel(); listener.Stop();
             lock (gate) foreach (var peer in peers.Values) peer.Socket.Dispose();
             try { await Task.WhenAll(clients.Append(pump).Append(stopOnPump)); }
-            finally { runtime.End(lobby.SessionId); }
+            finally { runtime.Complete(lobby.SessionId); }
         }
     }
 

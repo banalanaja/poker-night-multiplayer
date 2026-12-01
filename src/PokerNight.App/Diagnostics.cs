@@ -106,7 +106,7 @@ public static class DiagnosticBundle
     }
     private static object? TableSummary(string directory)
     {
-        foreach (string name in new[] { "view.json", "host-frame.json" })
+        foreach (string name in new[] { "view.json", "host-frame.json", "table-summary.json" })
         {
             try
             {

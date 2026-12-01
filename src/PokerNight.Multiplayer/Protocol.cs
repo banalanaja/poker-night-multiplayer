@@ -20,7 +20,7 @@ public sealed record Card(int Rank, int Suit)
 public sealed record PublicTableState(Guid SessionId, long HandId, long TurnId, long Sequence,
     Seat? ActiveSeat, string Street, long Pot, long ToCall, long MinimumRaise, Card[] CommunityCards,
     PublicPlayerState[] Players, Dictionary<Seat, Card[]> RevealedHands,
-    TableActionEvent[]? RecentActions = null, TablePotAward[]? PotAwards = null)
+    TableActionEvent[]? RecentActions = null, TablePotAward[]? PotAwards = null, Seat? TournamentWinner = null)
 {
     internal void ValidateEvents()
     {
@@ -37,6 +37,13 @@ public sealed record PublicTableState(Guid SessionId, long HandId, long TurnId, 
             if (award is null || award.Amount <= 0 || award.Winners is not { Length: >= 1 and <= 5 } ||
                 award.Winners.Distinct().Count() != award.Winners.Length)
                 throw new InvalidDataException("Resultado de pote inválido.");
+        if (TournamentWinner is { } winner &&
+            (HandId <= 0 || Street != "complete" || ActiveSeat is not null || Pot != 0 ||
+             Players is not { Length: 5 } || Players.Any(player => player is null) ||
+             Players.Select(player => player.Seat).Distinct().Count() != 5 ||
+             Players.Count(player => player.Eliminated && player.Chips == 0) != 4 ||
+             !Players.Any(player => player.Seat == winner && !player.Eliminated && player.Chips > 0)))
+            throw new InvalidDataException("Resultado de torneio inválido.");
     }
 }
 public sealed record TableActionEvent(Seat Seat, TableActionKind Action, long Amount, long TurnId, bool Raised = false);
@@ -45,7 +52,7 @@ public sealed record PrivateHand(Guid SessionId, long HandId, long Sequence, Sea
 public sealed record PlayerAction([property: JsonRequired] Guid SessionId, [property: JsonRequired] long HandId,
     [property: JsonRequired] long TurnId, [property: JsonRequired] long Sequence,
     [property: JsonRequired] PokerAction Action, long Amount = 0);
-public static class BuildIdentity { public const string ModVersion = "0.2.0-preview.7"; }
+public static class BuildIdentity { public const string ModVersion = "0.2.0-preview.8"; }
 public sealed record Hello(int ProtocolVersion, string GameSha256, string Nickname,
     [property: JsonRequired] string ModVersion = BuildIdentity.ModVersion);
 public sealed record Welcome(Guid SessionId, Guid ConnectionId);
@@ -60,7 +67,7 @@ public sealed record WireMessage(string Type, JsonElement Payload)
 
 public static class WireCodec
 {
-    public const int Version = 4;
+    public const int Version = 5;
     public const int MaximumFrameBytes = 65536;
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {

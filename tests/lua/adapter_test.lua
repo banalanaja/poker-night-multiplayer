@@ -139,4 +139,18 @@ test("payout does not double-count chips already credited by the engine", functi
   local won=adapter.potsWon({{amount=500,winners={"heavy","tycho"}},{amount=200,winners={"heavy"}}},"heavy")
   assert(#won==2 and won[1]==1 and won[2]==2)
 end)
+test("the guest marks an elimination with the native status and hides only character models", function()
+  local logic,played,hidden,action = {},{},{},{}
+  function LogicSet(key,value) logic[key]=value end
+  function ChorePlay(name) played[#played+1]=name end
+  function AgentHide(name,value,instant) hidden[name]=value and instant end
+  kAction_Busted="busted"
+  players[3].FireActionChore=function(_,code,label) action={code,label} end
+  adapter.showElimination(players[3])
+  assert(logic.bBustedHeavy and played[1]=="ui_status_heavy_fold.chore")
+  assert(action[1]==0 and action[2]==kAction_Busted)
+  adapter.hideEliminatedPlayer(players[3])
+  adapter.hideEliminatedPlayer(players[5])
+  assert(hidden.Heavy and hidden.Player==nil)
+end)
 print(passed .. " Lua adapter boundary tests passed; no live game validation.")

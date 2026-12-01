@@ -31,6 +31,7 @@
 - [x] Confirmar jogadas dos cinco lugares no motor original com quatro convidados TCP auxiliares.
 - [x] Adaptar bot para o lugar original quando livre e confirmar suas ações em uma mão no jogo real.
 - [x] Enviar histórico de ações e resultados dos potes, com exibição verificada em uma réplica real separada.
+- [x] Exibir eliminações e o campeão no resultado, verificados em uma réplica real separada.
 - [ ] Validar as animações e os resultados com anfitrião e convidado simultâneos.
 - [x] Testar all-in, potes paralelos e eliminação no motor original.
 - [x] Confirmar empate e o comportamento após desconexão com e sem aposta a cobrir no motor original.

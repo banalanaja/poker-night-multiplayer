@@ -1,0 +1,21 @@
+{
+  "modVersion": "0.2.0-preview.8",
+  "steamBuild": "25257439",
+  "protocol": 5,
+  "hostGameInstances": 1,
+  "guestWindowsDuringHostRun": 0,
+  "controlledSeats": 5,
+  "acceptedAllIns": 5,
+  "nativeFinalStreet": "complete",
+  "nativeTournamentWinner": "player",
+  "nativeEliminations": 4,
+  "nativeFinalPot": 0,
+  "nativeWinnerChips": 50000,
+  "guestReplayInSeparateGameRun": true,
+  "guestReplayChampionLabelObserved": true,
+  "guestReplayEliminationStatusObserved": true,
+  "guestReplayNativeInputCountAtFinal": 0,
+  "guestReplaySnapshotError": false,
+  "guestNextDealModelRemovalObservedWithTestStates": ["max", "tycho"],
+  "privateCardValuesIncluded": false
+}

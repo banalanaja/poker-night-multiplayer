@@ -33,6 +33,9 @@ No resultado, a mesa do convidado mostra os potes resolvidos. **P1** indica o po
 principal e **P2** em diante indicam os potes paralelos. Os mesmos números aparecem
 junto aos nomes dos vencedores de cada pote.
 
+Quando resta um jogador, a mesa marca o campeão e mantém o resultado visível. Todos
+podem consultar a mesa antes de fechar o jogo e encerrar a sala no aplicativo.
+
 ## Se algo falhar
 
 Em **cada computador que apresentou problema**, clique em **Exportar diagnóstico**.

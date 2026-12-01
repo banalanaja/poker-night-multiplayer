@@ -1,4 +1,5 @@
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using PokerNight.Multiplayer;
@@ -17,9 +18,16 @@ static class LiveBridgeTests
         Task serverRun = server.RunAsync(timeout.Token);
         Task guestRun = new GameClient(guest).RunAsync(server.Endpoint.Address, server.Endpoint.Port,
             new(WireCodec.Version, hash, "Guest"), Seat.Heavy, timeout.Token);
-        async Task Wait(Func<bool> condition)
+        async Task Wait(Func<bool> condition, [CallerArgumentExpression(nameof(condition))] string? stage = null)
         {
-            while (!condition()) { timeout.Token.ThrowIfCancellationRequested(); await Task.Delay(30, timeout.Token); }
+            try
+            {
+                while (!condition()) await Task.Delay(30, timeout.Token);
+            }
+            catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+            {
+                throw new TimeoutException($"Bridge did not reach {stage}.");
+            }
         }
         string ReadText(string name)
         {
@@ -77,11 +85,11 @@ static class LiveBridgeTests
             if (action.Seat != Seat.Heavy || action.Action != PokerAction.Call || action.TurnId != 1) throw new Exception("Action lost binding.");
             File.Delete(command);
             // A second sequence cannot consume the same authoritative turn.
+            string rejection = Path.Combine(guestPath, "action-error.json");
             Write(Path.Combine(guestPath, "local-action.json"), new RuntimeAction(session, 1, 1, 2, Seat.Heavy, PokerAction.Raise, 400));
-            await Task.Delay(250, timeout.Token);
+            await Wait(() => File.Exists(rejection) && Read<JsonElement>(rejection).GetProperty("turnId").GetInt64() == 1);
             if (File.Exists(command)) throw new Exception("Turn consumed twice.");
             Write(Path.Combine(guestPath, "local-action.json"), new RuntimeAction(session, 1, 999, 3, Seat.Heavy, PokerAction.Call));
-            string rejection = Path.Combine(guestPath, "action-error.json");
             await Wait(() => File.Exists(rejection) && Read<JsonElement>(rejection).GetProperty("turnId").GetInt64() == 999);
             if (File.Exists(command)) throw new Exception("Stale turn dispatched to engine.");
             WriteResult(action with { Sequence = action.Sequence + 1 }, accepted: false);
@@ -95,8 +103,9 @@ static class LiveBridgeTests
             if (retry.Sequence <= action.Sequence || retry.Action != PokerAction.Raise) throw new Exception("Engine rejection lost the retry.");
             File.Delete(command);
             WriteResult(retry, accepted: true);
+            File.Delete(rejection);
             Write(Path.Combine(guestPath, "local-action.json"), new RuntimeAction(session, 1, 1, 5, Seat.Heavy, PokerAction.Call));
-            await Task.Delay(250, timeout.Token);
+            await Wait(() => File.Exists(rejection) && Read<JsonElement>(rejection).GetProperty("turnId").GetInt64() == 1);
             if (File.Exists(command)) throw new Exception("Accepted engine result reopened the turn.");
             var second = table with
             {
@@ -109,7 +118,14 @@ static class LiveBridgeTests
                     new(Seat.Heavy, TableActionKind.Bet, 400, 1, Raised: true),
                     new(Seat.Max, TableActionKind.AllIn, 100, 2)
                 ],
-                PotAwards = [new(200, [Seat.Max, Seat.Heavy]), new(100, [Seat.Heavy])]
+                Pot = 0,
+                Players = players.Select(player => player with
+                {
+                    Chips = player.Seat == Seat.Heavy ? 5000 : 0,
+                    Eliminated = player.Seat != Seat.Heavy
+                }).ToArray(),
+                PotAwards = [new(200, [Seat.Max, Seat.Heavy]), new(100, [Seat.Heavy])],
+                TournamentWinner = Seat.Heavy
             };
             Write(Path.Combine(hostPath, "host-frame.json"), new HostTableFrame(second, hands));
             await Wait(() => Read<ClientView>(viewFile).Public.Sequence == 2);
@@ -118,12 +134,19 @@ static class LiveBridgeTests
                 history[0].Action != TableActionKind.Bet || !history[0].Raised || history[1].Raised ||
                 settled.Public.PotAwards is not { Length: 2 } awards ||
                 !awards[0].Winners.SequenceEqual([Seat.Max, Seat.Heavy]) ||
-                !awards[1].Winners.SequenceEqual([Seat.Heavy]) || settled.Public.RevealedHands.Count != 0)
+                !awards[1].Winners.SequenceEqual([Seat.Heavy]) || settled.Public.RevealedHands.Count != 0 ||
+                settled.Public.TournamentWinner != Seat.Heavy)
                 throw new Exception("Ordered actions or public pot results were lost.");
             try
             {
                 PrivacyProjection.ForSeat(new(second with { RecentActions = [history[1], history[0]] }, hands), Seat.Heavy);
                 throw new Exception("Out-of-order animation events were permitted.");
+            }
+            catch (InvalidDataException) { }
+            try
+            {
+                PrivacyProjection.ForSeat(new(second with { TournamentWinner = Seat.Max }, hands), Seat.Heavy);
+                throw new Exception("An eliminated player was accepted as the tournament winner.");
             }
             catch (InvalidDataException) { }
             Write(Path.Combine(hostPath, "host-frame.json"), new HostTableFrame(table with { HandId = 2, TurnId = 4, Sequence = 3, ActiveSeat = Seat.Player }, hands));

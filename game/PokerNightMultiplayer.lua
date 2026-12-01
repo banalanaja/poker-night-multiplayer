@@ -71,6 +71,18 @@ function M.playAction(player, event)
   player:FireActionChore(code,event.action)
 end
 
+function M.showElimination(player)
+  local name = player:GetName()
+  LogicSet("bBusted" .. name,true)
+  ChorePlay("ui_status_" .. name:lower() .. "_fold.chore")
+  player:FireActionChore(0,kAction_Busted)
+end
+
+function M.hideEliminatedPlayer(player)
+  local name = player:GetName()
+  if name~="Player" then AgentHide(name,true,true) end
+end
+
 function M.potsWon(awards, seat)
   local won = {}
   for index, award in ipairs(awards) do

@@ -1,5 +1,10 @@
 # Mudanças por versão
 
+## 0.2.0-preview.8
+
+- A réplica mostra a indicação nativa de eliminação e retira o personagem da mesa na próxima distribuição.
+- A mesa identifica o campeão do torneio e fica aberta no resultado, com as apostas desativadas.
+
 ## 0.2.0-preview.7
 
 - A ponte TCP valida as revelações contra a mão do jogador e esconde as cartas durante o início da distribuição.

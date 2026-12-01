@@ -1,6 +1,7 @@
-# Protocolo v4
+# Protocolo v5
 
-A versão 4 transmite o histórico de ações e os resultados dos potes no estado público.
+A versão 5 inclui o campeão confirmado pelo motor original no estado público final.
+O histórico de ações e os resultados dos potes continuam na mesma mensagem.
 O `hello` exige a mesma versão do protocolo e do mod em todos os participantes.
 
 TCP por IP e porta escolhidos. Cada mensagem é JSON UTF-8 com envelope `{type,payload}`,
@@ -23,6 +24,8 @@ O escritor IPC tolera leituras Lua abertas por até um segundo antes de reportar
 - `PotAwards`: valor e lugares vencedores de cada pote resolvido, em ordem de pagamento.
   A lista começa no pote principal e reinicia na próxima mão. A mesa continua indicando
   o saldo pendente do pote durante o pagamento.
+- `TournamentWinner`: lugar do campeão após o pagamento da última mão. A mesa final tem
+  quatro lugares eliminados, saldo zero no pote e nenhum turno ativo.
 - `PrivateHand`: sessão, mão, sequência, lugar e cartas exclusivas desse destinatário.
 - `PlayerAction`: sessão, mão, turno, sequência monotônica, ação e quantidade de fichas.
 - `HostTableFrame`: estado interno do anfitrião; nunca serializar no transporte de convidados.

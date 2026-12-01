@@ -2,7 +2,7 @@ param(
     [string]$GameDirectory = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
     [string]$TtgDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) '.local\tools\ttg-tools-1.16.1'),
     [string]$RuntimeDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) '.local\runtime'),
-    [string]$ModVersion = '0.2.0-preview.7',
+    [string]$ModVersion = '0.2.0-preview.8',
     [switch]$Uninstall
 )
 $ErrorActionPreference='Stop'

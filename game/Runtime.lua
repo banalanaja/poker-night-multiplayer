@@ -11,6 +11,7 @@ local seatIndices={max=1,strongBad=2,heavy=3,tycho=4,player=5}
 local view,inputProxy,currentHand,uiTurn,lastViewSequence,lastVisualTurn,lastReplicaStreet
 local recentActions,potAwards,handTotal={}, {}, nil
 local lastVisualPots=0
+local visualEliminations={}
 local original = {}
 local function path(name) return config.directory .. "/" .. name end
 local function write(name,value)
@@ -53,6 +54,7 @@ local function snapshot()
     turnId=runtime.turnId,sequence=runtime.sequence,activeSeat=runtime.activeSeat,street=runtime.street,handTotal=handTotal})
   frame.public.recentActions=recentActions
   frame.public.potAwards=potAwards
+  frame.public.tournamentWinner=runtime.tournamentWinner
   markArrays(frame)
   write("host-frame.json",frame)
   return frame
@@ -62,7 +64,10 @@ local function disableInput()
   LogicSet("Enable Betting UI",false);uiTurn=nil
 end
 local function queueLocalAction(self,code)
-  if not view or runtime.pendingLocalTurn==view.public.turnId or view.public.activeSeat~=config.localSeat then return end
+  if not view then return end
+  local winner=view.public.tournamentWinner
+  if (winner and winner~=json.null) or runtime.pendingLocalTurn==view.public.turnId
+    or view.public.activeSeat~=config.localSeat then return end
   local kind=({[Player.Action.CALL]="call",[Player.Action.FOLD]="fold",[Player.Action.RAISE]="raise"})[code]
   if not kind then return end
   runtime.localSequence=runtime.localSequence+1
@@ -86,18 +91,23 @@ local function updateInput(gameTable)
   HumanPlayerUI_SetPlayer(inputProxy)
   if config.role=="host" and #view.private.cards==2 then adapter.renderPrivateHand(gameTable,config.localSeat,view.private.cards) end
   local awards=view.public.potAwards
+  local winner=view.public.tournamentWinner
   for seat,name in pairs(seatNames) do
     local label=seat=="max" and "txt_max" or "txt_" .. name
     local suffix=seat==config.localSeat and " [VOCÊ]" or ""
+    local eliminated=config.role=="client" and visualEliminations[seat]
+    local caption=(eliminated or winner==seat) and name or (view.names[seat] or "Bot") .. " / " .. name
     if config.role=="client" and awards and awards~=json.null then
       local won=adapter.potsWon(awards,seat)
       if #won>0 then suffix=suffix .. " · P" .. table.concat(won,"/P") end
     end
-    AgentSetProperty(label,kText,(view.names[seat] or "Bot") .. " / " .. name .. suffix)
+    if eliminated then suffix=suffix .. " [FORA]" end
+    if winner==seat then suffix=suffix .. " [CAMPEÃO]" end
+    AgentSetProperty(label,kText,caption .. suffix)
   end
   local active=view.public.activeSeat
   if active~=json.null then LogicSet("sActivePlayer",seatNames[active] or "") end
-  local allowed=active==config.localSeat and not own.folded and not own.allIn and not own.eliminated
+  local allowed=(not winner or winner==json.null) and active==config.localSeat and not own.folded and not own.allIn and not own.eliminated
     and runtime.pendingLocalTurn~=view.public.turnId
   if allowed and uiTurn~=view.public.turnId then
     uiTurn=view.public.turnId
@@ -129,7 +139,8 @@ end
 local function replica(gameTable)
   if not runtime.tableReady or not view or (lastViewSequence and view.public.sequence<=lastViewSequence) then return end
   local newHand=currentHand~=view.public.handId;currentHand=view.public.handId;gameTable.handNumber=currentHand
-  if newHand or (view.public.street=="dealing" and lastReplicaStreet~="dealing") then
+  local startingDeal=view.public.street=="dealing" and lastReplicaStreet~="dealing"
+  if newHand or startingDeal then
     lastVisualPots=0
     adapter.updateGuestPrivateHand(gameTable,config.localSeat,{})
     gameTable:ClearCommunityCards()
@@ -179,6 +190,20 @@ local function replica(gameTable)
       end
     end
   end
+  for _,item in ipairs(view.public.players) do
+    if view.public.handId>0 and item.eliminated then
+      local player=gameTable.players[seatIndices[item.seat]]
+      if not visualEliminations[item.seat] and (view.public.street=="complete" or newHand) then
+        adapter.showElimination(player)
+        visualEliminations[item.seat]=true
+      end
+      if startingDeal or (newHand and view.public.street~="complete" and view.public.street~="showdown") then
+        adapter.hideEliminatedPlayer(player)
+      end
+    end
+  end
+  local winner=view.public.tournamentWinner
+  if winner and winner~=json.null then LogicSet("sTournamentWinner",seatNames[winner]) end
   local potText=UI_ChipsToString(view.public.pot)
   local awards=view.public.potAwards
   if awards and awards~=json.null then
@@ -246,7 +271,7 @@ local function createInputProxy(gameTable)
   -- Solo fast-forward must never make decisions for remote humans.
   proxy.OnButtonA=function(self,event)
     if LogicGet("Enable Betting UI") then return self:QueueAction(Player.Action.CALL) end
-    if config.role=="host" and LogicGet("bWaitingToDeal") then GameObject:OnButtonDeal() end
+    if config.role=="host" and not runtime.tournamentWinner and LogicGet("bWaitingToDeal") then GameObject:OnButtonDeal() end
   end
   proxy.OnMouseLUp=function(self,button)
     if button and AgentGetName(button)=="ui_player_buttonFoldSkip" then return end
@@ -282,15 +307,16 @@ local function install()
   local initialize=GameTable.Initialize
   GameTable.Initialize=function(self,...)
     initialize(self,...);inputProxy=createInputProxy(self)
-    lastViewSequence=nil;currentHand=nil;lastVisualTurn=nil;lastReplicaStreet=nil;lastVisualPots=0
+    lastViewSequence=nil;currentHand=nil;lastVisualTurn=nil;lastReplicaStreet=nil;lastVisualPots=0;visualEliminations={}
   end
   inputProxy=createInputProxy(GameObject:GetTable())
   if config.role=="host" then
     runtime.installStage="host_hooks"
-    local endTournament=EndTournament
-    EndTournament=function(kind,...)
-      if kind==3 and #GameObject:GetTable():GetNonBustedPlayers()>1 then return end
-      return endTournament(kind,...)
+    -- Leave the final multiplayer table on screen. The solo statistics menu can start another tournament.
+    EndTournament=function() end
+    local deal=Game.OnButtonDeal
+    Game.OnButtonDeal=function(self,...)
+      if not runtime.tournamentWinner then return deal(self,...) end
     end
     local resolvePot=GameTable.ResolvePot
     GameTable.ResolvePot=function(self,...)
@@ -313,6 +339,8 @@ local function install()
       handTotal=self:GetTableTotal()
       runtime.activeSeat=nil;runtime.street="dealing"
       local result={doRound(self,...)}
+      local winner=GameObject:IsGameOver()
+      runtime.tournamentWinner=winner and names[winner:GetName()] or nil
       runtime.activeSeat=nil;runtime.street="complete";snapshot()
       return table.unpack(result)
     end

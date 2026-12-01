@@ -5,10 +5,10 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Verificação | Resultado |
 |---|---|
 | Compilação .NET Release | Passou, sem avisos |
-| Testes de protocolo/autoridade/lobby/ponte/aplicativo | 13 passaram, incluindo cinco conexões TCP, diagnóstico sem dados privados e pacote adulterado |
+| Testes de protocolo/autoridade/lobby/ponte/aplicativo | 14 passaram, incluindo cinco conexões TCP, resultado de torneio, diagnóstico sem dados privados e pacote adulterado |
 | Compilação DLL C++20 x64 | Passou |
 | CTest de filas, limites, concorrência e thread | Passou |
-| Adaptador Lua 5.2 com objetos de fronteira próprios | 12 casos, incluindo privacidade, troca de mão, ações e saldo do pote durante o pagamento |
+| Adaptador Lua 5.2 com objetos de fronteira próprios | 13 casos, incluindo privacidade, troca de mão, eliminação, ações e saldo do pote durante o pagamento |
 | Codec JSON Lua próprio | 5 passaram |
 | Proteção Lua antes da inicialização original | 3 passaram: multiplayer ativo, solo e sessão encerrada |
 | Aplicativo Windows independente do SDK | Publicado e aberto com runtime .NET incorporado |
@@ -32,6 +32,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Empate e desconexão sem aposta a cobrir | Check automático aceito. O motor devolveu 200 fichas a cada um dos cinco lugares no empate |
 | Histórico e resultado dos potes na 0.2.0-preview.6 | A réplica real recebeu as cinco ações de uma vez e mostrou os potes de 49000 e 400 e seus vencedores |
 | Persistência e privacidade na 0.2.0-preview.7 | Três arquivos solo preservados e 1252 pares TCP examinados em uma mão do jogo original |
+| Final de torneio na 0.2.0-preview.8 | O motor confirmou um campeão e quatro eliminações. Uma réplica separada mostrou o campeão, os eliminados e o pote pago |
 | Instalação, remoção e reinstalação | Passaram; arquivo alterado recusado e originais preservados |
 | Mão completa entre duas máquinas | Pendente |
 | Testes Radmin/Tailscale em duas máquinas | Pendentes |
@@ -103,6 +104,13 @@ Um convidado teve seus campos TCP verificados do início ao fim, sem armazenar v
 de cartas no registro. Os cinco auxiliares removeram seus estados com cartas ao encerrar.
 Os dois ZIPs exportados após a sessão conservaram o turno 20 e a etapa `complete`.
 A auditoria de conquistas da Steam e os mesmos testes em dois PCs seguem em aberto.
+
+O [teste de encerramento de torneio](evidence/preview8-native-tournament-end.json) usou
+o motor original e quatro convidados auxiliares. Cinco all-ins terminaram com o lugar
+Player campeão, 50000 fichas e quatro eliminações. Em uma execução separada, a janela
+do convidado mostrou o resultado pela réplica TCP. Também conferimos com estados de
+teste a indicação de eliminação de Max e Tycho e a remoção dos dois da mesa na próxima
+distribuição.
 
 O contexto restrito inicialmente impediu abrir sockets; o teste TCP passou quando executado
 com permissão de rede/processo. Isso é uma restrição do ambiente de teste, não uma falha do mod.

@@ -11,15 +11,19 @@
 
 ## M1 — Duas pessoas jogando
 
+[Teste em dois PCs](https://github.com/banalanaja/poker-night-multiplayer/issues/3)
+
 - [x] Implementar transporte TCP e IPC tipado ao motor original, na thread Lua.
 - [x] Substituir decisões de IA nos lugares ocupados; Heavy validado por TCP no motor real.
-- [ ] Suspender distribuição, IA e resolução locais nos convidados.
+- [x] Suspender o torneio local dos convidados na implementação Lua.
 - [x] Implementar réplica da mesa, cartas privadas, HUD e entradas locais.
 - [ ] Validar todos esses caminhos entre duas instâncias reais.
 - [ ] Isolar saves, conquistas, recompensas e logs de cartas.
 - [ ] Completar uma mão entre duas máquinas; documentar evidência.
 
 ## M2 — Cinco lugares
+
+[Validação de personagens e situações de torneio](https://github.com/banalanaja/poker-night-multiplayer/issues/1)
 
 - [ ] Validar qualquer personagem e até cinco humanos.
 - [ ] Adaptar bot para o lugar original quando livre.
@@ -28,9 +32,12 @@
 
 ## M3 — Distribuição da alpha
 
+[Critérios de distribuição e validação por VPN](https://github.com/banalanaja/poker-night-multiplayer/issues/2)
+
 - [x] Instalação e desinstalação reversíveis verificadas; recusa de hash alterado também testada.
 - [ ] Validar duas máquinas por Radmin VPN e Tailscale.
 - [ ] Testar vazamento de cartas nos pacotes, na réplica e nos logs.
 - [ ] Publicar pacote de alpha somente após M1 e validação relevante de M2.
 
-Um lobby ou simulador isolado não satisfaz M1. Nenhum pacote jogável foi publicado nesta etapa.
+Os pacotes publicados em [Releases](https://github.com/banalanaja/poker-night-multiplayer/releases)
+são prévias para teste. O aceite de M1 exige o jogo aberto e jogadas dos dois participantes.

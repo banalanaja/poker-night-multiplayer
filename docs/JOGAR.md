@@ -1,7 +1,7 @@
 # Jogar com um amigo
 
-Esta é uma **prévia de testes**, ainda sem validação de uma partida entre dois jogos
-completos por VPN. Não há base para prometer 90% de chance de tudo funcionar.
+Esta é uma **prévia de testes**. Uma partida com dois jogos abertos em computadores
+distintos ainda aguarda validação. Use a mesma versão do mod nos dois computadores.
 
 ## Instalar
 
@@ -32,14 +32,12 @@ Não é necessário desativar o firewall. Sem VPN, o mod não configura roteador
 ## Se algo falhar
 
 Em **cada computador que apresentou problema**, clique em **Exportar diagnóstico**.
-Salve o ZIP e envie o arquivo inteiro. Seu amigo pode enviá-lo para você, e você pode
-anexar aqui no chat junto com o seu ZIP.
+Salve o ZIP e anexe os diagnósticos ao [relato no GitHub](https://github.com/banalanaja/poker-night-multiplayer/issues/new?template=playtest.yml).
 
 Descreva também o que vocês estavam fazendo, quem era anfitrião, quais personagens
 escolheram e se usavam Radmin, Tailscale ou LAN. O ZIP contém versão, hash do executável,
 eventos e erros estruturados, estágio da integração e números de mão/turno. Ele exclui
 cartas, baralho, sementes, saves, nomes, IPs, caminhos pessoais e logs brutos.
-Nada é enviado automaticamente pela internet.
 
 ## Encerrar ou remover
 

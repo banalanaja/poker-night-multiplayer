@@ -28,6 +28,12 @@ static class LiveBridgeTests
             File.WriteAllBytes(temporary, JsonSerializer.SerializeToUtf8Bytes(value, WireCodec.Json));
             File.Move(temporary, name, true);
         }
+        void WriteResult(RuntimeAction action, bool accepted, bool fatal = false) =>
+            Write(Path.Combine(hostPath, "action-result.json"), new
+            {
+                accepted, fatal, action.SessionId, action.HandId, action.TurnId, action.Sequence, action.Seat, action.Action
+            });
+        bool engineFailureObserved = false;
         try
         {
             await Wait(() => server.Snapshot.Started);
@@ -66,14 +72,34 @@ static class LiveBridgeTests
             string rejection = Path.Combine(guestPath, "action-error.json");
             await Wait(() => File.Exists(rejection) && Read<JsonElement>(rejection).GetProperty("turnId").GetInt64() == 999);
             if (File.Exists(command)) throw new Exception("Stale turn dispatched to engine.");
+            WriteResult(action with { Sequence = action.Sequence + 1 }, accepted: false);
+            await Task.Delay(250, timeout.Token);
+            if (Read<JsonElement>(rejection).GetProperty("turnId").GetInt64() == 1) throw new Exception("Wrong engine result reopened the turn.");
+            WriteResult(action, accepted: false);
+            await Wait(() => Read<JsonElement>(rejection).GetProperty("turnId").GetInt64() == 1);
+            Write(Path.Combine(guestPath, "local-action.json"), new RuntimeAction(session, 1, 1, 4, Seat.Heavy, PokerAction.Raise, 400));
+            await Wait(() => File.Exists(command));
+            var retry = Read<RuntimeAction>(command);
+            if (retry.Sequence <= action.Sequence || retry.Action != PokerAction.Raise) throw new Exception("Engine rejection lost the retry.");
+            File.Delete(command);
+            WriteResult(retry, accepted: true);
+            Write(Path.Combine(guestPath, "local-action.json"), new RuntimeAction(session, 1, 1, 5, Seat.Heavy, PokerAction.Call));
+            await Task.Delay(250, timeout.Token);
+            if (File.Exists(command)) throw new Exception("Accepted engine result reopened the turn.");
             Write(Path.Combine(hostPath, "host-frame.json"), new HostTableFrame(table with { TurnId = 2, Sequence = 2, ActiveSeat = Seat.Player }, hands));
             await Wait(() => Read<ClientView>(viewFile).Public.TurnId == 2);
+            Write(Path.Combine(hostPath, "local-action.json"), new RuntimeAction(session, 1, 2, 1, Seat.Player, PokerAction.Call));
+            await Wait(() => File.Exists(command));
+            WriteResult(Read<RuntimeAction>(command), accepted: false, fatal: true);
+            try { await serverRun.WaitAsync(timeout.Token); }
+            catch (InvalidDataException) { engineFailureObserved = true; }
+            if (!engineFailureObserved || !host.EndRequested(session)) throw new Exception("Engine failure left the room open.");
         }
         finally
         {
             timeout.Cancel();
             try { await guestRun; } catch (OperationCanceledException) { }
-            await serverRun;
+            try { await serverRun; } catch (InvalidDataException) when (engineFailureObserved) { }
             // Fixed task-owned files only; do not recursively remove a computed directory.
             foreach (string directory in new[] { hostPath, guestPath })
             {

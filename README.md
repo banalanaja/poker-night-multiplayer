@@ -4,7 +4,8 @@ Mod em desenvolvimento para **Poker Night at the Inventory Remastered**, Windows
 Objetivo: poker por IP direto (LAN, Radmin VPN ou Tailscale), com 2–5 pessoas escolhendo
 Max, Strong Bad, Heavy, Tycho ou o lugar original do jogador.
 
-**Estado atual: prévia de testes, ainda sem validação entre dois jogos completos por VPN.**
+**Estado atual: prévia de testes.** A primeira alpha depende de completar uma mão com dois
+jogos abertos em computadores distintos.
 O bootstrap Lua foi carregado no jogo real: a captura da mesa e uma ação de call foram
 validadas, com desconto de fichas e avanço do turno. O transporte TCP agora conecta esse
 runtime ao aplicativo auxiliar e projeta uma mão privada por destinatário.
@@ -13,7 +14,7 @@ A réplica e o HUD estão em validação. Uma mão entre duas máquinas ainda pr
 
 ## Instalar e jogar sem terminal
 
-Baixe o [pacote Windows de testes](https://github.com/banalanaja/poker-night-multiplayer/releases/tag/v0.2.0-preview.2),
+Baixe o [pacote Windows de testes](https://github.com/banalanaja/poker-night-multiplayer/releases/tag/v0.2.0-preview.3),
 extraia e abra `PokerNightMultiplayer.exe`. O aplicativo detecta o jogo, instala os scripts,
 cria/entra na sala e abre a Steam. Não é necessário instalar .NET ou ferramentas de desenvolvimento.
 Veja o [guia para jogar com um amigo](docs/JOGAR.md).
@@ -105,6 +106,10 @@ Conquistas, recompensas Steam e gravação de progresso solo ficam fora da prime
 Veja os [pontos de integração já encontrados](docs/INTEGRATION.md), o
 [protocolo](docs/PROTOCOL.md), a [validação realizada](docs/VALIDATION.md) e os
 [marcos pendentes](docs/ROADMAP.md).
+
+Consulte as [mudanças por versão](CHANGELOG.md) e os
+[testes em aberto](https://github.com/banalanaja/poker-night-multiplayer/issues). Relate problemas
+usando o [formulário de teste](https://github.com/banalanaja/poker-night-multiplayer/issues/new?template=playtest.yml).
 
 ## Conteúdo distribuído
 

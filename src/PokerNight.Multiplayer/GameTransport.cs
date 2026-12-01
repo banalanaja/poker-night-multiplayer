@@ -7,6 +7,8 @@ namespace PokerNight.Multiplayer;
 // A session transports the live engine state. Poker rules and bot decisions remain in the host game.
 public sealed class GameTransport : IAsyncDisposable
 {
+    private sealed record PendingAction(Guid Connection, RuntimeAction Command);
+
     private sealed class Peer(TcpClient socket)
     {
         public Guid Id { get; } = Guid.NewGuid();
@@ -33,9 +35,11 @@ public sealed class GameTransport : IAsyncDisposable
     private readonly ActionAuthority authority = new();
     private readonly Dictionary<Guid, Peer> peers = new();
     private readonly object gate = new();
+    private readonly SemaphoreSlim lobbySend = new(1);
     private readonly CancellationTokenSource lifetime = new();
     private readonly List<Task> clients = new();
     private HostTableFrame? current;
+    private PendingAction? pendingAction;
     private long lastFrame = -1;
     private long hostActionSequence;
     private long disconnectedSequence;
@@ -64,14 +68,13 @@ public sealed class GameTransport : IAsyncDisposable
     {
         lock (gate)
         {
-            if (started) return false;
+            if (started || !lobby.CanStart(Math.Max(2, expectedHumans))) return false;
             var snapshot = lobby.Snapshot();
             var people = snapshot.Seats.Where(x => !x.IsBot).ToArray();
-            if (people.Length < Math.Max(2, expectedHumans) || people.Any(x => !x.Ready)) return false;
-            lobby.Start(lobby.HostConnectionId);
             var hostSeat = lobby.FindSeat(lobby.HostConnectionId)!.Value;
             runtime.Configure(new(lobby.SessionId, "host", hostSeat, people.ToDictionary(x => x.Seat, _ => true)));
             runtime.Start(lobby.SessionId);
+            lobby.Start(lobby.HostConnectionId);
             started = true;
             return true;
         }
@@ -101,8 +104,8 @@ public sealed class GameTransport : IAsyncDisposable
         {
             linked.Cancel(); listener.Stop();
             lock (gate) foreach (var peer in peers.Values) peer.Socket.Dispose();
-            await Task.WhenAll(clients.Append(pump).Append(stopOnPump));
-            runtime.End(lobby.SessionId);
+            try { await Task.WhenAll(clients.Append(pump).Append(stopOnPump)); }
+            finally { runtime.End(lobby.SessionId); }
         }
     }
 
@@ -115,10 +118,10 @@ public sealed class GameTransport : IAsyncDisposable
             deadline.CancelAfter(TimeSpan.FromSeconds(10));
             var hello = await WireCodec.ReadAsync(peer.Socket.GetStream(), deadline.Token);
             if (hello?.Type != "hello") return;
-            lobby.Join(peer.Id, hello.Read<Hello>());
+            lock (gate) lobby.Join(peer.Id, hello.Read<Hello>());
             await peer.Send(WireMessage.From("welcome", new Welcome(lobby.SessionId, peer.Id)), token);
             lock (gate) peer.Joined = true;
-            await Broadcast(WireMessage.From("lobby", lobby.Snapshot()), token);
+            await BroadcastLobby(token);
             while (await WireCodec.ReadAsync(peer.Socket.GetStream(), token) is { } message)
             {
                 long? requestedTurn = null;
@@ -126,8 +129,12 @@ public sealed class GameTransport : IAsyncDisposable
                 {
                     switch (message.Type)
                     {
-                        case "selectSeat": lobby.SelectSeat(peer.Id, message.Read<SeatRequest>().Seat); break;
-                        case "ready": lobby.SetReady(peer.Id, message.Read<ReadyRequest>().Ready); break;
+                        case "selectSeat":
+                            lock (gate) lobby.SelectSeat(peer.Id, message.Read<SeatRequest>().Seat);
+                            break;
+                        case "ready":
+                            lock (gate) lobby.SetReady(peer.Id, message.Read<ReadyRequest>().Ready);
+                            break;
                         case "action":
                             if (lobby.FindSeat(peer.Id) is not { } seat) throw new InvalidOperationException();
                             var action = message.Read<PlayerAction>(); requestedTurn = action.TurnId;
@@ -135,8 +142,8 @@ public sealed class GameTransport : IAsyncDisposable
                             continue;
                         default: throw new InvalidOperationException();
                     }
-                    await Broadcast(WireMessage.From("lobby", lobby.Snapshot()), token);
-                    if (expectedHumans > 0 && TryStart()) await Broadcast(WireMessage.From("lobby", lobby.Snapshot()), token);
+                    if (expectedHumans > 0) TryStart();
+                    await BroadcastLobby(token);
                 }
                 catch (InvalidOperationException)
                 {
@@ -150,9 +157,12 @@ public sealed class GameTransport : IAsyncDisposable
             lock (gate)
             {
                 if (started && lobby.FindSeat(peer.Id) is { } seat) disconnected.Add(seat);
+                lobby.Disconnect(peer.Id);
                 peers.Remove(peer.Id);
             }
-            lobby.Disconnect(peer.Id); peer.Socket.Dispose();
+            peer.Socket.Dispose();
+            try { await BroadcastLobby(token); }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         }
     }
 
@@ -160,10 +170,58 @@ public sealed class GameTransport : IAsyncDisposable
     {
         lock (gate)
         {
-            if (!started || current is null || !authority.TryAccept(connection, seat, action, current.Public, out _))
+            if (!started || current is null || !TryDispatch(connection, seat, action, current.Public))
                 throw new InvalidOperationException("Ação recusada.");
-            runtime.SendAction(seat, action);
         }
+    }
+
+    // All callers hold gate. Keep the turn reserved until the Lua engine confirms or rejects the command.
+    private bool TryDispatch(Guid connection, Seat seat, PlayerAction action, PublicTableState table)
+    {
+        if (pendingAction is not null || !authority.TryAccept(connection, seat, action, table, out _)) return false;
+        try { pendingAction = new(connection, runtime.SendAction(seat, action)); }
+        catch
+        {
+            authority.ReleaseRejectedTurn(action.SessionId, action.HandId, action.TurnId);
+            throw;
+        }
+        return true;
+    }
+
+    // Called under gate with the same table that will be used to validate new requests.
+    private PendingAction? ReconcileEngineAction(PublicTableState table)
+    {
+        if (pendingAction is not { } pending) return null;
+        var command = pending.Command;
+        var result = runtime.ReadActionResult();
+        if (result is not null && result.SessionId == command.SessionId && result.HandId == command.HandId &&
+            result.TurnId == command.TurnId && result.Sequence == command.Sequence &&
+            result.Seat == command.Seat && result.Action == command.Action)
+        {
+            pendingAction = null;
+            if (result.Accepted) return null;
+            if (result.Fatal || pending.Connection == Guid.Empty)
+                throw new InvalidDataException("O motor do jogo não conseguiu aplicar a ação. A sessão foi encerrada.");
+            authority.ReleaseRejectedTurn(command.SessionId, command.HandId, command.TurnId);
+            return pending;
+        }
+        // The engine can advance before the next IPC poll.
+        if (table.HandId != command.HandId || table.TurnId != command.TurnId) pendingAction = null;
+        return null;
+    }
+
+    private async Task NotifyEngineRejection(PendingAction rejected, CancellationToken token)
+    {
+        long turnId = rejected.Command.TurnId;
+        if (rejected.Connection == lobby.HostConnectionId)
+        {
+            runtime.ActionError(lobby.SessionId, turnId);
+            return;
+        }
+        Peer? peer;
+        lock (gate) peers.TryGetValue(rejected.Connection, out peer);
+        if (peer is not null)
+            await SendToPeer(peer, WireMessage.From("error", new ProtocolError("engine_rejected", "A ação foi recusada pelo jogo.", turnId)), token);
     }
 
     private async Task Pump(CancellationToken token)
@@ -175,15 +233,20 @@ public sealed class GameTransport : IAsyncDisposable
             {
                 if (runtime.EndRequested(lobby.SessionId)) { lifetime.Cancel(); return; }
                 var frame = runtime.ReadHostFrame();
-                if (!started || frame is null || frame.Public.SessionId != lobby.SessionId) continue;
-                lock (gate) current = frame;
-                if (frame.Public.HandId != lastHand)
+                if (frame is null || frame.Public.SessionId != lobby.SessionId) continue;
+                bool lobbyChanged = false;
+                PendingAction? rejected;
+                lock (gate)
                 {
-                    lock (gate)
+                    if (!started || (current is not null && frame.Public.Sequence < current.Public.Sequence)) continue;
+                    current = frame;
+                    rejected = ReconcileEngineAction(frame.Public);
+                    if (frame.Public.HandId != lastHand)
                     {
                         lobby.HandFinished();
                         if (disconnected.Count > 0)
                         {
+                            lobbyChanged = true;
                             var seats = lobby.Snapshot().Seats.Where(x => !x.IsBot).ToDictionary(x => x.Seat, _ => true);
                             runtime.Configure(new(lobby.SessionId, "host", lobby.FindSeat(lobby.HostConnectionId)!.Value, seats));
                             disconnected.Clear();
@@ -191,6 +254,8 @@ public sealed class GameTransport : IAsyncDisposable
                         lastHand = frame.Public.HandId;
                     }
                 }
+                if (rejected is not null) await NotifyEngineRejection(rejected, token);
+                if (lobbyChanged) await BroadcastLobby(token);
                 if (frame.Public.ActiveSeat is { } active)
                 {
                     lock (gate)
@@ -199,7 +264,7 @@ public sealed class GameTransport : IAsyncDisposable
                         {
                             var action = new PlayerAction(lobby.SessionId, frame.Public.HandId, frame.Public.TurnId,
                                 ++disconnectedSequence, ActionAuthority.DisconnectedAction(frame.Public.ToCall));
-                            if (authority.TryAccept(Guid.Empty, active, action, frame.Public, out _)) runtime.SendAction(active, action);
+                            TryDispatch(Guid.Empty, active, action, frame.Public);
                         }
                     }
                 }
@@ -224,12 +289,8 @@ public sealed class GameTransport : IAsyncDisposable
                 {
                     if (lobby.FindSeat(peer.Id) is not { } seat) continue;
                     var view = PrivacyProjection.ForSeat(frame, seat);
-                    try
-                    {
-                        await peer.Send(WireMessage.From("publicTable", view.Public), token);
-                        await peer.Send(WireMessage.From("privateHand", view.Private), token);
-                    }
-                    catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException) { peer.Socket.Dispose(); }
+                    await SendToPeer(peer, WireMessage.From("publicTable", view.Public), token);
+                    await SendToPeer(peer, WireMessage.From("privateHand", view.Private), token);
                 }
             }
         }
@@ -237,13 +298,21 @@ public sealed class GameTransport : IAsyncDisposable
     }
 
     private Peer[] JoinedPeers() { lock (gate) return [.. peers.Values.Where(x => x.Joined)]; }
-    private async Task Broadcast(WireMessage message, CancellationToken token)
+    private async Task BroadcastLobby(CancellationToken token)
     {
-        foreach (var peer in JoinedPeers())
+        await lobbySend.WaitAsync(token);
+        try
         {
-            try { await peer.Send(message, token); }
-            catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException) { peer.Socket.Dispose(); }
+            var message = WireMessage.From("lobby", lobby.Snapshot());
+            await Task.WhenAll(JoinedPeers().Select(peer => SendToPeer(peer, message, token)));
         }
+        finally { lobbySend.Release(); }
+    }
+
+    private static async Task SendToPeer(Peer peer, WireMessage message, CancellationToken token)
+    {
+        try { await peer.Send(message, token); }
+        catch (Exception e) when (e is IOException or SocketException or ObjectDisposedException) { peer.Socket.Dispose(); }
     }
     public ValueTask DisposeAsync() { lifetime.Cancel(); listener.Stop(); return ValueTask.CompletedTask; }
 }

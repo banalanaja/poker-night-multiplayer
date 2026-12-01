@@ -19,3 +19,23 @@ jobs:
       - name: Package standalone Windows app without game assets
         shell: pwsh
         run: ./tools/Publish-Windows.ps1
+      - name: Upload Windows ZIP and SHA-256
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: PokerNightMultiplayer-win-x64
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+          if-no-files-found: error
+  lua:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Install Lua 5.2
+        run: sudo apt-get update && sudo apt-get install --yes lua5.2
+      - name: Test Lua adapter, JSON and boot guard
+        run: |
+          lua5.2 tests/lua/adapter_test.lua
+          lua5.2 tests/lua/json_test.lua
+          lua5.2 tests/lua/boot_guard_test.lua
+          luac5.2 -p game/*.lua

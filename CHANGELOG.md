@@ -1,0 +1,18 @@
+# Mudanças por versão
+
+## 0.2.0-preview.3
+
+- O turno volta a aceitar entrada quando o jogo recusa a ação antes de alterar a mesa. Uma falha durante a aplicação da ação encerra a sala.
+- Os convidados passam a ver a indicação de bot quando um lugar desconectado é liberado para a mão seguinte.
+- A proteção de cartas ocultas também cobre distribuição e turnos de aposta com sinalizadores de revelação ainda ativos no motor.
+- A compilação no GitHub executa os testes Lua 5.2 e disponibiliza o ZIP Windows x64 com o arquivo SHA-256.
+
+Requer a build Steam `25257439` em todos os participantes. O [teste em dois PCs](https://github.com/banalanaja/poker-night-multiplayer/issues/3)
+segue pendente.
+
+## 0.2.0-preview.2
+
+- Aplicativo Windows com instalação assistida, lobby, abertura pela Steam e exportação de diagnóstico.
+- Uma mão no motor original com convidado TCP sem janela e verificação separada da réplica visual.
+
+[Versões publicadas](https://github.com/banalanaja/poker-night-multiplayer/releases)

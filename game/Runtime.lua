@@ -13,7 +13,8 @@ local function path(name) return config.directory .. "/" .. name end
 local function write(name,value)
   local temporary=path(name .. ".tmp")
   local file=io.open(temporary,"wb");if not file then return false end
-  file:write(json.encode(value));file:close()
+  local written=file:write(json.encode(value));local closed=file:close()
+  if not written or not closed then os.remove(temporary);return false end
   os.remove(path(name));local ok=os.rename(temporary,path(name));return ok~=nil
 end
 local function read(name)
@@ -25,8 +26,11 @@ end
 config=read("session-config.json")
 if not config then return end
 config.directory=installation.directory
-local previousEnd=read("end.json")
-if previousEnd and previousEnd.sessionId==config.sessionId then return end
+local function endRequested()
+  local ended=read("end.json")
+  return ended and ended.sessionId==config.sessionId
+end
+if endRequested() then return end
 assert(config.role=="host" or config.role=="client","Invalid role")
 local function protectProgress()
   local values,present={},{}
@@ -70,9 +74,10 @@ local function queueLocalAction(self,code)
   runtime.localSequence=runtime.localSequence+1
   local amount=kind=="raise" and self.betValue or 0
   if kind=="raise" and amount>=self:GetChips() then kind="allIn";amount=0 end
-  write("local-action.json",{sessionId=config.sessionId,handId=view.public.handId,turnId=view.public.turnId,
-    sequence=runtime.localSequence,seat=config.localSeat,action=kind,amount=amount})
-  runtime.pendingLocalTurn=view.public.turnId;disableInput()
+  if write("local-action.json",{sessionId=config.sessionId,handId=view.public.handId,turnId=view.public.turnId,
+    sequence=runtime.localSequence,seat=config.localSeat,action=kind,amount=amount}) then
+    runtime.pendingLocalTurn=view.public.turnId;disableInput()
+  end
 end
 local function updateInput(gameTable)
   if not runtime.tableReady or not view or not inputProxy or not SceneIsActive("ui_player.scene") then return end
@@ -198,14 +203,20 @@ local function awaitAction(player,state)
     if action and action.sessionId==config.sessionId and action.handId==gameTable.handNumber and action.turnId==runtime.turnId
       and action.seat==runtime.activeSeat and type(action.sequence)=="number" and action.sequence==math.floor(action.sequence)
       and action.sequence>runtime.lastCommand then
-      local result={pcall(adapter.applyAction,gameTable,runtime.activeSeat,action,state)}
       runtime.lastCommand=action.sequence;os.remove(path("command.json"))
-      if result[1] then
-        write("action-result.json",{accepted=true,sessionId=config.sessionId,handId=gameTable.handNumber,
-          turnId=runtime.turnId,sequence=action.sequence,seat=runtime.activeSeat,action=action.action})
-        return result[2],result[3]
-      else
-        write("action-result.json",{accepted=false,sequence=action.sequence,reason="invalid_action"})
+      local valid,apply=pcall(adapter.prepareAction,gameTable,runtime.activeSeat,action,state)
+      local accepted,code,label=false,nil,nil
+      if valid then accepted,code,label=pcall(apply) end
+      local result={accepted=accepted,fatal=valid and not accepted,sessionId=config.sessionId,handId=action.handId,
+        turnId=action.turnId,sequence=action.sequence,seat=action.seat,action=action.action}
+      while not write("action-result.json",result) do
+        if endRequested() then return end
+        WaitForNextFrame()
+      end
+      if accepted then return code,label end
+      if result.fatal then
+        while not endRequested() do WaitForNextFrame() end
+        return
       end
     end
     WaitForNextFrame()
@@ -295,8 +306,7 @@ local function install()
   write("status.json",{loaded=true,installed=true,lua=_VERSION,sessionId=config.sessionId,role=config.role,progressIsolated=true})
   local elapsed=0
   while true do
-    local ended=read("end.json")
-    if ended and ended.sessionId==config.sessionId then disableInput();write("status.json",{loaded=true,installed=true,ended=true,sessionId=config.sessionId});return end
+    if endRequested() then disableInput();write("status.json",{loaded=true,installed=true,ended=true,sessionId=config.sessionId});return end
     startIfRequested()
     local incoming=read("view.json")
     if incoming and incoming.public.sessionId==config.sessionId and incoming.private.seat==config.localSeat then view=incoming end

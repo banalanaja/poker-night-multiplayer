@@ -7,6 +7,8 @@ public sealed record RuntimeAction(Guid SessionId, long HandId, long TurnId, lon
 {
     public PlayerAction ToPlayerAction() => new(SessionId, HandId, TurnId, Sequence, Action, Amount);
 }
+internal sealed record RuntimeActionResult(bool Accepted, Guid SessionId, long HandId, long TurnId, long Sequence,
+    Seat Seat, PokerAction Action, bool Fatal = false);
 public sealed record ClientView(PublicTableState Public, PrivateHand Private, Dictionary<Seat, string> Names);
 public sealed record RuntimeStatus(bool Loaded, bool Installed, string? Lua, Guid SessionId, string? Role,
     bool ProgressIsolated = false, bool SnapshotError = false, bool Ended = false, string? Error = null, string? Stage = null);
@@ -61,8 +63,14 @@ public sealed class FileGameRuntime(string directory)
     public void Start(Guid sessionId) => Write("start.json", new { sessionId });
     public HostTableFrame? ReadHostFrame() => Read<HostTableFrame>("host-frame.json");
     public RuntimeAction? ReadLocalAction() => Read<RuntimeAction>("local-action.json");
-    public void SendAction(Seat seat, PlayerAction action) => Write("command.json",
-        new RuntimeAction(action.SessionId, action.HandId, action.TurnId, Interlocked.Increment(ref dispatchSequence), seat, action.Action, action.Amount));
+    internal RuntimeActionResult? ReadActionResult() => Read<RuntimeActionResult>("action-result.json");
+    public RuntimeAction SendAction(Seat seat, PlayerAction action)
+    {
+        var command = new RuntimeAction(action.SessionId, action.HandId, action.TurnId,
+            Interlocked.Increment(ref dispatchSequence), seat, action.Action, action.Amount);
+        Write("command.json", command);
+        return command;
+    }
     public void Show(ClientView view) => Write("view.json", view);
     public void End(Guid sessionId) => Write("end.json", new { sessionId });
     public bool EndRequested(Guid sessionId) => Read<EndRequest>("end.json")?.SessionId == sessionId;

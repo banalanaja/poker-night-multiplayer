@@ -50,10 +50,14 @@ public sealed class Lobby(string gameSha256, Guid hostConnectionId, Guid? sessio
         lock (gate)
         {
             if (connectionId != HostConnectionId) throw new InvalidOperationException("Só o anfitrião inicia a partida.");
-            if (started || names.Count < 2 || assignments.Count != names.Count || ready.Count != names.Count)
-                throw new InvalidOperationException("São necessárias pelo menos duas pessoas prontas.");
+            if (!CanStart(2)) throw new InvalidOperationException("São necessárias pelo menos duas pessoas prontas.");
             started = true;
         }
+    }
+
+    internal bool CanStart(int minimumHumans)
+    {
+        lock (gate) return !started && names.Count >= minimumHumans && assignments.Count == names.Count && ready.Count == names.Count;
     }
 
     public Seat? FindSeat(Guid connectionId) { lock (gate) return assignments.TryGetValue(connectionId, out var seat) ? seat : null; }

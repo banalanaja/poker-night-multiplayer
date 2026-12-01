@@ -55,6 +55,10 @@ static class FivePeerTests
             Write(Path.Combine(host.DirectoryPath, "host-frame.json"), new HostTableFrame(table with { HandId = 2, TurnId = 2, Sequence = 2, ActiveSeat = Seat.Max }, hands));
             await Wait(() => host.Configuration?.ControlledSeats.ContainsKey(Seat.Heavy) == false);
             if (!server.Snapshot.Seats.Single(x => x.Seat == Seat.Heavy).IsBot) throw new Exception("Disconnected player not replaced on next hand.");
+            var remainingGuest = clients.Single(x => x.Seat == Seat.Max);
+            string remainingView = Path.Combine(remainingGuest.Runtime.DirectoryPath, "view.json");
+            await Wait(() => Read<ClientView>(remainingView)?.Public.Sequence == 2);
+            if (Read<ClientView>(remainingView)!.Names[Seat.Heavy] != "Bot") throw new Exception("Guest kept the disconnected player's name.");
         }
         finally
         {

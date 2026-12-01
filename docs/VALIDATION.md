@@ -8,7 +8,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Testes de protocolo/autoridade/lobby/ponte/aplicativo | 13 passaram, incluindo cinco conexões TCP, diagnóstico sem dados privados e pacote adulterado |
 | Compilação DLL C++20 x64 | Passou |
 | CTest de filas, limites, concorrência e thread | Passou |
-| Adaptador Lua 5.2 com objetos de fronteira próprios | 8 passaram, incluindo distribuição parcial e revelação por jogador |
+| Adaptador Lua 5.2 com objetos de fronteira próprios | 9 casos, incluindo distribuição parcial e bloqueio de revelação durante apostas |
 | Codec JSON Lua próprio | 5 passaram |
 | Proteção Lua antes da inicialização original | 3 passaram: multiplayer ativo, solo e sessão encerrada |
 | Aplicativo Windows independente do SDK | Publicado e aberto com runtime .NET incorporado |
@@ -33,6 +33,12 @@ Os testes cobrem frames fragmentados/truncados/grandes, incompatibilidade de bui
 disputa simultânea de lugar, prontidão e autoridade do anfitrião, replay e consumo único do
 turno, apostas inválidas e projeção privada. Testes Lua cobrem a conversão da aposta para a
 API do engine e cartas de jogadores que deram fold.
+
+A prévia 0.2.0-preview.3 testa a recusa de uma jogada pelo motor Lua, a nova tentativa no
+mesmo turno, o encerramento em caso de falha durante a aplicação e a indicação de bot
+nas réplicas depois que um convidado se desconecta. Esses cenários usam runtimes locais
+e TCP. O [teste em dois PCs](https://github.com/banalanaja/poker-night-multiplayer/issues/3)
+acompanha o aceite no jogo real.
 
 O contexto restrito inicialmente impediu abrir sockets; o teste TCP passou quando executado
 com permissão de rede/processo. Isso é uma restrição do ambiente de teste, não uma falha do mod.

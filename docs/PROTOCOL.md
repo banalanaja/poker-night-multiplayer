@@ -26,6 +26,11 @@ cliente. A autoridade rejeita ações inválidas e consome apenas uma ação por
 que duas mensagens tenham sequências diferentes. O engine continua responsável pela
 legalidade final, fechamento de rodadas, potes paralelos e resultados.
 
+O auxiliar reserva o turno até receber o resultado do comando Lua ou observar que o turno
+avançou. Uma recusa durante a validação Lua libera outra tentativa com sequência maior
+no mesmo turno. Se a aplicação da ação falhar depois da validação, a sessão é encerrada
+para evitar repetir uma operação que pode ter alterado a mesa.
+
 Não há sincronização de RNG nem lockstep com baralho completo. A réplica opera
 sem conhecer cartas adversárias ocultas. O anfitrião é confiável. A VPN fornece conectividade
 e proteção de transporte conforme sua configuração; o mod não cria VPN nem abre portas no roteador.

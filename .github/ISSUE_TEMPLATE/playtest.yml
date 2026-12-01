@@ -1,0 +1,34 @@
+name: Relato de teste
+description: Registre o resultado de um teste com a prévia multiplayer.
+title: "[Teste] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Versão do mod e build Steam
+      placeholder: 0.2.0-preview.3 / 25257439
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: Tipo de rede
+      options:
+        - LAN
+        - Radmin VPN
+        - Tailscale
+        - Teste local
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Resultado e passos
+      description: Informe quantos PCs e jogadores participaram, os personagens e até que etapa a sessão chegou.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnósticos exportados
+      description: Em caso de falha, anexe os ZIPs que o aplicativo exportou. Omita endereços de rede, cartas privadas, saves e arquivos do jogo.

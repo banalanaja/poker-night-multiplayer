@@ -47,5 +47,14 @@ public sealed class ActionAuthority
             return true;
         }
     }
+
+    internal void ReleaseRejectedTurn(Guid sessionId, long handId, long turnId)
+    {
+        lock (gate)
+        {
+            if (consumedTurn == (sessionId, handId, turnId)) consumedTurn = null;
+        }
+    }
+
     public static PokerAction DisconnectedAction(long toCall) => toCall == 0 ? PokerAction.Check : PokerAction.Fold;
 }

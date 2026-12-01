@@ -92,8 +92,13 @@ public sealed class GameClient(FileGameRuntime runtime)
         finally
         {
             lifetime.Cancel(); socket.Dispose();
-            try { await input; } catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
-            runtime.End(session); sendLock.Dispose();
+            try { await input; }
+            catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+            finally
+            {
+                sendLock.Dispose();
+                runtime.End(session);
+            }
         }
     }
 }

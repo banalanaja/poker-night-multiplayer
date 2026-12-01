@@ -87,4 +87,13 @@ test("opponent folded cards remain hidden at showdown", function()
   local snapshot = adapter.capture(tableObject, {sessionId="test",handId=1,turnId=1,sequence=2,street="showdown"})
   assert(snapshot.public.revealedHands.max == nil and #snapshot.public.revealedHands.heavy == 2)
 end)
+test("engine reveal flags cannot expose hands during dealing or an active bet", function()
+  tableObject.cardsTurnedOver = true
+  local context = { sessionId="test", handId=2, turnId=3, sequence=3, street="dealing" }
+  assert(next(adapter.capture(tableObject, context).public.revealedHands) == nil)
+  context.street = "river"; context.activeSeat = "tycho"
+  assert(next(adapter.capture(tableObject, context).public.revealedHands) == nil)
+  context.activeSeat = nil
+  assert(#adapter.capture(tableObject, context).public.revealedHands.tycho == 2)
+end)
 print(passed .. " Lua adapter boundary tests passed; no live game validation.")

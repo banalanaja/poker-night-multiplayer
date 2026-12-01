@@ -25,6 +25,8 @@ function M.capture(gameTable, context)
     communityCards = copyCards(gameTable:GetCommunityCards().cards), players = {}, revealedHands = {}
   }
   local private = {}
+  local resolving = context.street == "showdown" or context.street == "complete"
+  local mayReveal = not context.activeSeat and context.street ~= "dealing" and context.street ~= "idle"
   for i, player in ipairs(gameTable:GetPlayers()) do
     local seat = assert(seats[i], "Unexpected table size")
     assert(player:GetName() == names[i], "Unexpected seat ordering")
@@ -35,8 +37,7 @@ function M.capture(gameTable, context)
     local holeCards=copyCards(player:GetHand().holeCards)
     -- Dealing yields between cards; only publish complete hands.
     private[seat] = #holeCards==2 and holeCards or {}
-    local resolving=context.street=="showdown" or context.street=="complete"
-    if (gameTable.cardsTurnedOver or resolving and (player.showingHoleCards or player.showingHandCards))
+    if mayReveal and (gameTable.cardsTurnedOver or resolving and (player.showingHoleCards or player.showingHandCards))
       and not player:IsFolded() and #holeCards==2 then
       public.revealedHands[seat] = holeCards
     end
@@ -49,7 +50,8 @@ function M.capture(gameTable, context)
   return { public = public, holeCards = private }
 end
 
-function M.applyAction(gameTable, seat, action, state)
+-- Finish validation before any engine mutation, so only rejected requests can be retried.
+function M.prepareAction(gameTable, seat, action, state)
   local index = assert(indexBySeat[seat], "Unknown seat")
   local player = gameTable:GetPlayers()[index]
   assert(player and player:GetName() == names[index], "Unexpected player")
@@ -62,25 +64,35 @@ function M.applyAction(gameTable, seat, action, state)
   assert(kind == "raise" or amount == 0, "Unexpected amount")
   if kind == "fold" then
     -- GameTable:DoRoundState applies Fold and updates pots after this return value.
-    return Player.Action.FOLD, "fold"
+    return function() return Player.Action.FOLD, "fold" end
   elseif kind == "check" or kind == "call" then
     assert(kind ~= "check" or toCall == 0, "Cannot check")
-    Player.Call(player)
-    return Player.Action.CALL, player:GetChips() == 0 and "allIn" or toCall == 0 and "check" or "call"
+    return function()
+      Player.Call(player)
+      return Player.Action.CALL, player:GetChips() == 0 and "allIn" or toCall == 0 and "check" or "call"
+    end
   elseif kind == "raise" or kind == "allIn" then
     local contribution = kind == "allIn" and stack or amount
     if contribution <= toCall then
       assert(kind == "allIn", "Raise must exceed call")
-      Player.Call(player)
-      return Player.Action.CALL, "allIn"
+      return function()
+        Player.Call(player)
+        return Player.Action.CALL, "allIn"
+      end
     end
     local minimum = toCall + math.max(gameTable:GetBigBlindValue(), LogicGet("iLastRaiseAmount") or 0)
     assert(contribution >= minimum or contribution == stack, "Raise below minimum")
     -- Wire amount means chips paid now; the engine accepts the increment over its call value.
-    Player.Raise(player, contribution - toCall, state)
-    return Player.Action.RAISE, player:GetChips() == 0 and "allIn" or toCall == 0 and state.name ~= "ModePreFlop" and "bet" or "raise"
+    return function()
+      Player.Raise(player, contribution - toCall, state)
+      return Player.Action.RAISE, player:GetChips() == 0 and "allIn" or toCall == 0 and state.name ~= "ModePreFlop" and "bet" or "raise"
+    end
   end
   error("Unknown action")
+end
+
+function M.applyAction(gameTable, seat, action, state)
+  return M.prepareAction(gameTable, seat, action, state)()
 end
 
 function M.renderPrivateHand(gameTable, seat, hand)

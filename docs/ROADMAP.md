@@ -44,6 +44,7 @@
 
 - [x] Instalação e desinstalação reversíveis verificadas; recusa de hash alterado também testada.
 - [x] Exercitar [instalação, atualização, abertura local e remoção](evidence/preview9-package-lifecycle.json) com os ZIPs públicos em uma cópia Windows compatível.
+- [x] Conferir [uma mão pelo IPv4 selecionado](evidence/preview12-wsl-network-hand.json) entre um anfitrião Windows e um convidado auxiliar no WSL2.
 - [ ] Validar duas máquinas por Radmin VPN e Tailscale.
 - [x] Verificar campos de cartas em mensagens TCP locais, lógicas da réplica e diagnóstico exportado.
 - [ ] Revalidar a exclusão de cartas nos pacotes, na réplica e nos logs durante uma partida em dois PCs.

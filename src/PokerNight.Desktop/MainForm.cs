@@ -68,11 +68,12 @@ internal sealed class MainForm : Form
         for (int i = 0; i < 3; i++) fields.RowStyles.Add(new(SizeType.Absolute, 38));
         fields.ColumnStyles.Add(new(SizeType.Absolute, 110)); fields.ColumnStyles.Add(new(SizeType.Percent, 50)); fields.ColumnStyles.Add(new(SizeType.Absolute, 130)); fields.ColumnStyles.Add(new(SizeType.Percent, 50));
         Field(fields, 0, 0, "Seu nome", nickname); Field(fields, 2, 0, "Personagem", character);
-        Field(fields, 0, 1, "IP da VPN", address); Field(fields, 2, 1, "Porta", port);
+        Field(fields, 0, 1, "Endereço IPv4", address); Field(fields, 2, 1, "Porta", port);
         Field(fields, 0, 2, "Pessoas", people); fields.Controls.Add(copy, 3, 2);
         root.Controls.Add(fields);
         character.Items.AddRange(new object[] { new SeatOption(Seat.Player, "Lugar original"), new SeatOption(Seat.Heavy, "Heavy"), new SeatOption(Seat.Max, "Max"), new SeatOption(Seat.StrongBad, "Strong Bad"), new SeatOption(Seat.Tycho, "Tycho") }); character.SelectedIndex = 0;
         address.Items.AddRange(GameDiscovery.Addresses()); address.SelectedIndex = 0;
+        address.DropDown += (_, _) => RefreshAddresses();
         root.Controls.Add(TextLabel("Usem a mesma VPN. O anfitrião copia o endereço; o convidado cola e escolhe outro personagem.", 40));
         root.Controls.Add(autoOpen); root.Controls.Add(Row(start, stop, open));
         root.Controls.Add(status); root.Controls.Add(gameStatus);
@@ -85,7 +86,7 @@ internal sealed class MainForm : Form
         install.Click += async (_, _) => await Install(false); uninstall.Click += async (_, _) => await Install(true);
         start.Click += async (_, _) => await StartSession(); stop.Click += async (_, _) => await StopSession();
         open.Click += (_, _) => OpenGame(); export.Click += (_, _) => Export();
-        copy.Click += (_, _) => { if (IPAddress.TryParse(address.Text.Trim(), out _)) { Clipboard.SetText(address.Text.Trim() + ":" + port.Value); status.Text = "Endereço copiado. Envie para seu amigo."; } else status.Text = "Selecione o IP da sua VPN para compartilhar."; };
+        copy.Click += (_, _) => CopyRoomAddress();
         host.CheckedChanged += (_, _) => { start.Text = host.Checked ? "Criar sala" : "Entrar e ficar pronto"; people.Enabled = host.Checked && lifetime is null; copy.Enabled = host.Checked; if (guest.Checked && character.SelectedIndex == 0) character.SelectedIndex = 1; };
         refresh.Tick += (_, _) => Tick(); refresh.Start(); UpdateButtons();
         FormClosing += async (_, e) => { if (allowClose) return; e.Cancel = true; if (closing) return; closing = true; refresh.Stop(); await StopSession(); if (busy) { closing = false; refresh.Start(); status.Text = "Aguarde a instalação terminar antes de fechar."; return; } SaveSettings(); allowClose = true; Close(); };
@@ -94,6 +95,28 @@ internal sealed class MainForm : Form
     { var row = new FlowLayoutPanel { Width = 840, AutoSize = true, WrapContents = true }; row.Controls.AddRange(controls); return row; }
     private static void Field(TableLayoutPanel panel, int column, int row, string label, Control control)
     { panel.Controls.Add(new Label { Text = label, AutoSize = true, Anchor = AnchorStyles.Left }, column, row); panel.Controls.Add(control, column + 1, row); }
+    private void RefreshAddresses()
+    {
+        string current = address.Text;
+        address.Items.Clear();
+        address.Items.AddRange(GameDiscovery.Addresses());
+        address.Text = current;
+    }
+    private void CopyRoomAddress()
+    {
+        try
+        {
+            var endpoint = server?.Endpoint ?? RoomEndpoint.Parse(address.Text, (int)port.Value);
+            Clipboard.SetText(endpoint.ToString());
+            status.Text = IPAddress.IsLoopback(endpoint.Address)
+                ? "Endereço local copiado. Escolha o IP da VPN ou LAN para convidar outro PC."
+                : "Endereço copiado. Envie para seu amigo.";
+        }
+        catch (Exception e) when (e is ArgumentException or System.Runtime.InteropServices.ExternalException or InvalidOperationException)
+        {
+            status.Text = e is ArgumentException ? e.Message : "Não foi possível copiar o endereço. Tente novamente.";
+        }
+    }
     private void UpdateButtons()
     {
         bool running = lifetime is not null;
@@ -123,12 +146,11 @@ internal sealed class MainForm : Form
             if (!setup.IsInstalled(folder)) { status.Text = "Clique em Instalar / atualizar mod antes de abrir a sala."; return; }
             if (GameRunning(folder)) { status.Text = "Feche o jogo antes de abrir a sala. Ele será aberto com a sessão configurada."; return; }
             string name = nickname.Text.Trim(); if (name.Length is < 1 or > 24 || name.Any(char.IsControl)) throw new ArgumentException("Preencha seu nome (até 24 caracteres).");
-            string ipText = address.Text.Trim(); int tcpPort = (int)port.Value;
-            if (IPEndPoint.TryParse(ipText, out var endpoint) && ipText.Contains(':')) { ipText = endpoint.Address.ToString(); tcpPort = endpoint.Port; port.Value = Math.Clamp(tcpPort, (int)port.Minimum, (int)port.Maximum); }
-            if (!IPAddress.TryParse(ipText, out var ip) || ip.AddressFamily != AddressFamily.InterNetwork || tcpPort is < 1024 or > 65535) throw new ArgumentException("Informe o IP da VPN do anfitrião e uma porta entre 1024 e 65535.");
+            var endpoint = RoomEndpoint.Parse(address.Text, (int)port.Value);
+            address.Text = endpoint.Address.ToString(); port.Value = endpoint.Port;
             bool hosting = host.Checked; Seat seat = ((SeatOption)character.SelectedItem!).Value; int humans = (int)people.Value;
             string digest = setup.Profile.Verify(folder); runtime = new(setup.RuntimeDirectory(folder));
-            lastGame = folder; lastPort = tcpPort; lastAddressCategory = GameDiscovery.Category(ipText); lastRole = hosting ? "host" : "client";
+            lastGame = folder; lastPort = endpoint.Port; lastAddressCategory = GameDiscovery.Category(address.Text); lastRole = hosting ? "host" : "client";
             lifetime = new(); var tokenSource = lifetime; launchAttempted = readyLogged = failedLogged = false;
             journal.Add("session_start"); SaveSettings(); UpdateButtons(); status.Text = hosting ? "Sala aberta. Aguardando seu amigo ficar pronto…" : "Conectando ao anfitrião…";
             session = Task.Run(async () =>
@@ -138,10 +160,10 @@ internal sealed class MainForm : Form
                 {
                     if (hosting)
                     {
-                        await using var room = new GameTransport(IPAddress.Any, tcpPort, digest, name, seat, runtime, expectedHumans: humans);
+                        await using var room = new GameTransport(endpoint.Address, endpoint.Port, digest, name, seat, runtime, expectedHumans: humans);
                         server = room; await room.RunAsync(tokenSource.Token);
                     }
-                    else { client = new GameClient(runtime); await client.RunAsync(ip, tcpPort, new(WireCodec.Version, digest, name), seat, tokenSource.Token); }
+                    else { client = new GameClient(runtime); await client.RunAsync(endpoint.Address, endpoint.Port, new(WireCodec.Version, digest, name), seat, tokenSource.Token); }
                 }
                 finally { tokenSource.Cancel(); await watch; }
             });
@@ -254,6 +276,7 @@ internal sealed class MainForm : Form
     {
         SocketException s when s.SocketErrorCode == SocketError.ConnectionRefused => "Conexão recusada. Seu amigo precisa criar a sala; confira o IP e a porta.",
         SocketException s when s.SocketErrorCode == SocketError.AddressAlreadyInUse => "Esta porta já está em uso. Feche a outra sala ou escolha outra porta.",
+        SocketException s when s.SocketErrorCode == SocketError.AddressNotAvailable => "O endereço selecionado não está disponível neste PC. Conecte a VPN ou escolha outro endereço da lista.",
         SocketException => "Falha de rede. Confiram o IP, a VPN e a permissão do aplicativo no firewall.",
         UnauthorizedAccessException => "Sem permissão para acessar os arquivos. Confira as permissões da pasta do jogo e exporte o diagnóstico.",
         ArgumentException or InvalidOperationException or InvalidDataException or InstallationException => error.Message,

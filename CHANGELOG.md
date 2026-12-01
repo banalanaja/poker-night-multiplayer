@@ -1,5 +1,9 @@
 # Mudanças por versão
 
+## 0.2.0-preview.12
+
+- O anfitrião escuta apenas no endereço escolhido pela interface. A lista é atualizada ao abrir e o aplicativo informa se o endereço deixou de estar disponível.
+
 ## 0.2.0-preview.11
 
 - O jogo bloqueia novas jogadas e remove o estado temporário da mesa se o aplicativo parar de responder.

@@ -5,7 +5,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Verificação | Resultado |
 |---|---|
 | Compilação .NET Release | Passou, sem avisos |
-| Testes de protocolo/autoridade/lobby/ponte/aplicativo | 15 passaram, incluindo cinco conexões TCP, resultado de torneio, diagnóstico, pacote adulterado e seleção do executável |
+| Testes de protocolo/autoridade/lobby/ponte/aplicativo | 16 passaram, incluindo cinco conexões TCP, diagnóstico, pacote adulterado e validação do endereço da sala |
 | Compilação DLL C++20 x64 | Passou |
 | CTest de filas, limites, concorrência e thread | Passou |
 | Adaptador Lua 5.2 com objetos de fronteira próprios | 13 casos, incluindo privacidade, troca de mão, eliminação, ações e saldo do pote durante o pagamento |
@@ -39,6 +39,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Réplica de convidado nos cinco lugares | Cada lugar enviou duas jogadas pelos botões do jogo e recebeu a mão privada correta em duas distribuições |
 | Encerramento forçado do auxiliar | O anfitrião encerrou a sessão ao expirar o sinal local e removeu os arquivos temporários com cartas. O convidado auxiliar limpou sua visão |
 | Conquistas Steam após vitória multiplayer | O lugar original foi campeão. A leitura de 20 conquistas na conta conectada mostrou estados e datas iguais antes e depois |
+| Mão pelo endereço selecionado | O jogo do anfitrião e um convidado TCP no WSL2 concluíram uma mão pela interface virtual do Windows |
 | Mão completa entre duas máquinas | Pendente |
 | Testes Radmin/Tailscale em duas máquinas | Pendentes |
 
@@ -162,6 +163,14 @@ vitória permaneceu bloqueada. Uma segunda leitura após o fechamento confirmou 
 resultados. Os três arquivos do perfil solo registrado conservaram seus hashes e
 datas. A API de inventário da Steam retornou erro nas duas consultas, portanto o
 estado de recompensas na plataforma continua sem verificação.
+
+O [teste de rede da prévia 12](evidence/preview12-wsl-network-hand.json) abriu uma
+sala pelo aplicativo no IPv4 da interface virtual do WSL2. O Windows confirmou
+um único endereço de escuta, e a mesma porta não aceitou conexão por
+`127.0.0.1`. Um convidado auxiliar no Ubuntu alcançou a sala, recebeu sua visão
+privada e teve cinco jogadas aceitas na mão. O anfitrião jogou pelos botões
+nativos. O convidado recebeu o resultado com o pote zerado. O teste executou
+uma janela do jogo em um único computador físico, sem Radmin VPN ou Tailscale.
 
 O contexto restrito inicialmente impediu abrir sockets; o teste TCP passou quando executado
 com permissão de rede/processo. Isso é uma restrição do ambiente de teste, não uma falha do mod.

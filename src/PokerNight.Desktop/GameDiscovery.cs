@@ -62,7 +62,8 @@ internal static partial class GameDiscovery
         try
         {
             return NetworkInterface.GetAllNetworkInterfaces().Where(x => x.OperationalStatus == OperationalStatus.Up)
-                .OrderByDescending(x => x.Name.Contains("tailscale", StringComparison.OrdinalIgnoreCase) || x.Name.Contains("radmin", StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(x => (x.Name + x.Description).Contains("tailscale", StringComparison.OrdinalIgnoreCase) ||
+                    (x.Name + x.Description).Contains("radmin", StringComparison.OrdinalIgnoreCase))
                 .SelectMany(x => x.GetIPProperties().UnicastAddresses).Select(x => x.Address)
                 .Where(x => x.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !IPAddress.IsLoopback(x))
                 .Select(x => x.ToString()).Distinct().Append("127.0.0.1").ToArray();

@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
 using PokerNight.App;
@@ -6,6 +7,21 @@ using PokerNight.Multiplayer;
 
 static class AppTests
 {
+    public static Task RoomAddress()
+    {
+        var address = IPAddress.Parse("100.64.0.12");
+        if (!RoomEndpoint.Parse(" 100.64.0.12 ", 27841).Equals(new IPEndPoint(address, 27841)) ||
+            !RoomEndpoint.Parse("100.64.0.12:30001", 27841).Equals(new IPEndPoint(address, 30001)))
+            throw new Exception("A valid IPv4 address or copied endpoint was changed.");
+
+        foreach (string text in new[] { "", "127.0.0.1:80", "0.0.0.0", "224.1.2.3", "255.255.255.255", "[::1]:27841" })
+        {
+            try { RoomEndpoint.Parse(text, 27841); throw new Exception("Unexpected room endpoint accepted: " + text); }
+            catch (ArgumentException) { }
+        }
+        return Task.CompletedTask;
+    }
+
     public static Task LaunchSelection()
     {
         string selected = Path.Combine(Path.GetTempPath(), "pnm-launch-copy " + Guid.NewGuid().ToString("N"));

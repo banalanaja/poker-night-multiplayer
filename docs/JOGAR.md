@@ -19,7 +19,9 @@ Não envie os pacotes gerados ou os arquivos do jogo ao seu amigo.
 ## Criar e entrar
 
 1. Conectem os dois computadores à mesma rede Radmin VPN ou Tailscale, ou usem LAN.
-2. O anfitrião escolhe **Criar sala**, seu nome, personagem, IP da VPN e total de pessoas.
+2. O anfitrião escolhe **Criar sala**, seu nome, personagem, endereço IPv4 da VPN ou LAN
+   e total de pessoas. A sala escuta nesse endereço. Abra a lista de endereços após
+   conectar a VPN para atualizá-la. Use `127.0.0.1` apenas em testes no mesmo PC.
 3. Clique em **Criar sala** e em **Copiar endereço**; envie o endereço ao amigo.
 4. O amigo escolhe **Entrar na sala**, cola o endereço e escolhe outro personagem.
 5. O amigo clica em **Entrar e ficar pronto**. Quando todos estiverem prontos, o aplicativo

@@ -1,0 +1,21 @@
+{
+  "platform": "Windows x64",
+  "steamBuild": "25257439",
+  "modVersion": "0.2.0-preview.12",
+  "interface": "WSL2 virtual IPv4 adapter",
+  "physicalComputers": 1,
+  "gameInstances": 1,
+  "guest": "headless TCP client in Ubuntu",
+  "nonLoopbackBindSucceeded": true,
+  "windowsLocalTcpConnectionSucceeded": true,
+  "selectedInterfaceWasOnlyListener": true,
+  "loopbackOnSamePortNotReachable": true,
+  "wslPeerLobbyReady": true,
+  "nativeResultReceived": true,
+  "privateViewObserved": true,
+  "wslActionsInNativeHistory": 5,
+  "potAtComplete": 0,
+  "hostNativeActionInResult": true,
+  "cardValuesIncluded": false,
+  "ipAddressesIncluded": false
+}

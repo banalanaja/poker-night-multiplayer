@@ -143,7 +143,7 @@ internal sealed class MainForm : Form
                     }
                     else { client = new GameClient(runtime); await client.RunAsync(ip, tcpPort, new(WireCodec.Version, digest, name), seat, tokenSource.Token); }
                 }
-                finally { tokenSource.Cancel(); await watch; if (runtime.Configuration is { } config) runtime.End(config.SessionId); }
+                finally { tokenSource.Cancel(); await watch; }
             });
             await session;
             status.Text = "Sessão encerrada. Feche o jogo antes de abrir outra sala.";

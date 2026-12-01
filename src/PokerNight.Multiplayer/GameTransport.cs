@@ -84,6 +84,7 @@ public sealed class GameTransport : IAsyncDisposable
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, lifetime.Token);
+        Task heartbeat = runtime.MaintainHeartbeat(lobby.SessionId, linked);
         Task pump = Pump(linked.Token);
         Task stopOnPump = pump.ContinueWith(_ => linked.Cancel(), CancellationToken.None,
             TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
@@ -105,7 +106,7 @@ public sealed class GameTransport : IAsyncDisposable
         {
             linked.Cancel(); listener.Stop();
             lock (gate) foreach (var peer in peers.Values) peer.Socket.Dispose();
-            try { await Task.WhenAll(clients.Append(pump).Append(stopOnPump)); }
+            try { await Task.WhenAll(clients.Append(pump).Append(stopOnPump).Append(heartbeat)); }
             finally { runtime.Complete(lobby.SessionId); }
         }
     }

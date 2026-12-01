@@ -10,7 +10,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | CTest de filas, limites, concorrência e thread | Passou |
 | Adaptador Lua 5.2 com objetos de fronteira próprios | 13 casos, incluindo privacidade, troca de mão, eliminação, ações e saldo do pote durante o pagamento |
 | Codec JSON Lua próprio | 5 passaram |
-| Proteção Lua antes da inicialização original | 3 passaram: multiplayer ativo, solo e sessão encerrada |
+| Proteção Lua antes da inicialização original | 8 passaram, incluindo sinal expirado, ausente, inválido ou de outra sessão |
 | Aplicativo Windows independente do SDK | Publicado e aberto com runtime .NET incorporado |
 | Instalação automática de ferramentas | Download com SHA-256 verificado, extração e instalação no jogo passaram |
 | Exportação de diagnóstico pela interface | ZIP salvo e selecionado no Explorer; três arquivos permitidos |
@@ -37,6 +37,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Atualização do ZIP público no Windows | Prévia 8 instalada e atualizada para a prévia 9. A integração carregou no jogo. A remoção preservou 21 arquivos originais |
 | Abertura automática da pasta selecionada | A prévia 10 abriu a cópia selecionada pelo aplicativo. O botão de abertura manteve o mesmo processo |
 | Réplica de convidado nos cinco lugares | Cada lugar enviou duas jogadas pelos botões do jogo e recebeu a mão privada correta em duas distribuições |
+| Encerramento forçado do auxiliar | O anfitrião encerrou a sessão ao expirar o sinal local e removeu os arquivos temporários com cartas. O convidado auxiliar limpou sua visão |
 | Mão completa entre duas máquinas | Pendente |
 | Testes Radmin/Tailscale em duas máquinas | Pendentes |
 
@@ -144,6 +145,12 @@ auxiliar por TCP. Todos receberam a mão privada esperada no preflop, cinco cart
 comunitárias e duas mãos reveladas no resultado. Na distribuição seguinte a visão
 do convidado ficou sem cartas até receber a nova mão. Nenhum erro de réplica foi
 observado. O anfitrião enviou estados de teste e não abriu uma janela do jogo.
+
+O [teste de encerramento forçado](evidence/preview11-forced-stop.json) interrompeu o
+auxiliar do anfitrião durante o preflop no motor original. O jogo permaneceu aberto,
+registrou o fim da sessão ao expirar o sinal e parou de publicar estados. Os arquivos
+temporários com cartas do anfitrião e a visão do convidado auxiliar foram removidos.
+A inicialização solo após uma sessão expirada foi exercitada no teste Lua.
 
 O contexto restrito inicialmente impediu abrir sockets; o teste TCP passou quando executado
 com permissão de rede/processo. Isso é uma restrição do ambiente de teste, não uma falha do mod.

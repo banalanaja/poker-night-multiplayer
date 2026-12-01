@@ -55,3 +55,8 @@ seguinte. O driver executa essa política por IPC. Fechar o auxiliar anfitrião 
 conexões dos convidados. Os testes no motor original confirmaram o check sem aposta a
 cobrir, o fold diante de uma aposta e a ação do bot na mão seguinte.
 [Desconexão com aposta](evidence/preview5-native-disconnect.json) · [Desconexão sem aposta](evidence/preview5-native-tie.json)
+
+O auxiliar renova um sinal local de atividade a cada dois segundos. Se o sinal da
+sessão expirar, o jogo fecha as apostas e remove os arquivos temporários com cartas.
+A expiração usa o relógio da própria máquina. Se o auxiliar e o jogo forem fechados
+à força, a limpeza ocorre na próxima abertura do jogo ou no início de outra sessão.

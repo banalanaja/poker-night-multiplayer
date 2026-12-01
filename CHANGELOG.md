@@ -1,5 +1,10 @@
 # Mudanças por versão
 
+## 0.2.0-preview.11
+
+- O jogo bloqueia novas jogadas e remove o estado temporário da mesa se o aplicativo parar de responder.
+- Uma sessão abandonada permite voltar ao solo ao abrir o jogo novamente, após o sinal da sala expirar.
+
 ## 0.2.0-preview.10
 
 - A abertura do jogo respeita a pasta selecionada para a sessão multiplayer.

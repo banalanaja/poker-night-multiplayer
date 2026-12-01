@@ -1,4 +1,5 @@
 using System.Net;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
@@ -52,6 +53,18 @@ static class LiveBridgeTests
         {
             await Wait(() => server.Snapshot.Started);
             var session = server.Snapshot.SessionId;
+            string hostHeartbeat = Path.Combine(hostPath, "heartbeat.json"), guestHeartbeat = Path.Combine(guestPath, "heartbeat.json");
+            DateTime Expiration(string path)
+            {
+                var heartbeat = Read<JsonElement>(path);
+                if (heartbeat.GetProperty("sessionId").GetGuid() != session)
+                    throw new Exception("Heartbeat does not belong to the live session.");
+                return DateTime.ParseExact(heartbeat.GetProperty("expiresAt").GetString()!, "s", CultureInfo.InvariantCulture);
+            }
+            await Wait(() => File.Exists(hostHeartbeat) && File.Exists(guestHeartbeat));
+            var hostExpiration = Expiration(hostHeartbeat);
+            var guestExpiration = Expiration(guestHeartbeat);
+            await Wait(() => Expiration(hostHeartbeat) > hostExpiration && Expiration(guestHeartbeat) > guestExpiration);
             var players = Enum.GetValues<Seat>().Select(seat => new PublicPlayerState(seat, 1000, 0, false, false, false)).ToArray();
             var table = new PublicTableState(session, 1, 1, 1, Seat.Heavy, "preflop", 150, 100, 200, [], players, new());
             var hands = new Dictionary<Seat, Card[]> {

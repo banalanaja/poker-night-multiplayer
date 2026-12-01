@@ -39,6 +39,9 @@ podem consultar a mesa antes de fechar o jogo e encerrar a sala no aplicativo.
 
 ## Se algo falhar
 
+Se o aplicativo for interrompido, o jogo encerra a sessão local após cerca de 15
+segundos. Feche o jogo antes de criar outra sala ou de voltar ao modo solo.
+
 Em **cada computador que apresentou problema**, clique em **Exportar diagnóstico**.
 Salve o ZIP e anexe os diagnósticos ao [relato no GitHub](https://github.com/banalanaja/poker-night-multiplayer/issues/new?template=playtest.yml).
 

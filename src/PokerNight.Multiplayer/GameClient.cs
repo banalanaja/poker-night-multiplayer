@@ -47,6 +47,7 @@ public sealed class GameClient(FileGameRuntime runtime)
         long lastLocal = 0;
         var names = Enum.GetValues<Seat>().ToDictionary(x => x, x => x.ToString());
         PublicTableState? current = null;
+        Task heartbeat = runtime.MaintainHeartbeat(session, lifetime);
         Task input = Task.Run(async () =>
         {
             using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(50));
@@ -101,7 +102,7 @@ public sealed class GameClient(FileGameRuntime runtime)
         finally
         {
             lifetime.Cancel(); socket.Dispose();
-            try { await input; }
+            try { await Task.WhenAll(input, heartbeat); }
             catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
             finally { runtime.Complete(session); }
         }

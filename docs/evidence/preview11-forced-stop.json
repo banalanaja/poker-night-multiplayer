@@ -1,0 +1,16 @@
+{
+  "platform": "Windows x64",
+  "steamBuild": "25257439",
+  "modVersion": "0.2.0-preview.11",
+  "gameInstances": 1,
+  "headlessTcpGuests": 1,
+  "applicationForcedToStopDuringPreflop": true,
+  "heartbeatRenewedBeforeKill": true,
+  "engineRemainedOpen": true,
+  "gameReportedSessionEnded": true,
+  "hostPrivateFramesAndStagingRemoved": true,
+  "guestPrivateViewRemoved": true,
+  "hostPublishedNoNewFrames": true,
+  "usedNormalEndMarker": false,
+  "cardValuesIncluded": false
+}

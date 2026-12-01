@@ -50,7 +50,6 @@ try
         finally
         {
             cancellation.Cancel(); await gameExit;
-            if (runtime.Configuration is { } configured) runtime.End(configured.SessionId);
         }
         return 0;
     }

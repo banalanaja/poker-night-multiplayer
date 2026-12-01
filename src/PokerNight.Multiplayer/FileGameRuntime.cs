@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Text.Json;
 
 namespace PokerNight.Multiplayer;
@@ -18,6 +19,9 @@ public sealed record RuntimeStatus(bool Loaded, bool Installed, string? Lua, Gui
 public sealed class FileGameRuntime(string directory)
 {
     private sealed record EndRequest(Guid SessionId);
+    private sealed record Heartbeat(Guid SessionId, string ExpiresAt);
+    private const int HeartbeatLifetimeSeconds = 15;
+    private readonly object viewGate = new();
     private long dispatchSequence;
     public string DirectoryPath { get; } = Path.GetFullPath(directory);
     public RuntimeConfiguration? Configuration => Read<RuntimeConfiguration>("session-config.json");
@@ -41,7 +45,8 @@ public sealed class FileGameRuntime(string directory)
         byte[] data = JsonSerializer.SerializeToUtf8Bytes(value, WireCodec.Json);
         if (data.Length > WireCodec.MaximumFrameBytes) throw new InvalidDataException("IPC message too large.");
         string path = Path.Combine(DirectoryPath, name);
-        string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        // The game also knows the staging name of the file carrying its private cards.
+        string temporary = name == "view.json" ? path + ".tmp" : path + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
             File.WriteAllBytes(temporary, data);
@@ -49,7 +54,7 @@ public sealed class FileGameRuntime(string directory)
             // Poll through short render-frame intervals before giving up on this IPC write.
             ReplaceWhenClosed(() => File.Move(temporary, path, overwrite: true), name);
         }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        finally { File.Delete(temporary); }
     }
 
     private static void ReplaceWhenClosed(Action operation, string name)
@@ -74,8 +79,33 @@ public sealed class FileGameRuntime(string directory)
         {
             ClearPrivateFrames();
             File.Delete(Path.Combine(DirectoryPath, "table-summary.json"));
+            WriteHeartbeat(configuration.SessionId, DateTimeOffset.UtcNow);
         }
         Write("session-config.json", configuration);
+    }
+
+    private static string HeartbeatTimestamp(DateTimeOffset time) => time.ToString("s", CultureInfo.InvariantCulture);
+
+    private void WriteHeartbeat(Guid sessionId, DateTimeOffset now) =>
+        Write("heartbeat.json", new Heartbeat(sessionId, HeartbeatTimestamp(now.AddSeconds(HeartbeatLifetimeSeconds))));
+
+    internal async Task MaintainHeartbeat(Guid sessionId, CancellationTokenSource lifetime)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(lifetime.Token))
+            {
+                var now = DateTimeOffset.UtcNow;
+                if (Configuration?.SessionId != sessionId || EndRequested(sessionId) ||
+                    Read<Heartbeat>("heartbeat.json") is not { } beat || beat.SessionId != sessionId ||
+                    string.CompareOrdinal(beat.ExpiresAt, HeartbeatTimestamp(now)) <= 0)
+                    return;
+                WriteHeartbeat(sessionId, now);
+            }
+        }
+        catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { }
+        finally { lifetime.Cancel(); }
     }
     public void Start(Guid sessionId) => Write("start.json", new { sessionId });
     public HostTableFrame? ReadHostFrame() => Read<HostTableFrame>("host-frame.json");
@@ -90,8 +120,11 @@ public sealed class FileGameRuntime(string directory)
     }
     public void Show(ClientView view)
     {
-        if (Configuration?.SessionId == view.Public.SessionId && !EndRequested(view.Public.SessionId))
-            Write("view.json", view);
+        lock (viewGate)
+        {
+            if (Configuration?.SessionId == view.Public.SessionId && !EndRequested(view.Public.SessionId))
+                Write("view.json", view);
+        }
     }
 
     public void End(Guid sessionId)
@@ -105,9 +138,9 @@ public sealed class FileGameRuntime(string directory)
         if (Configuration?.SessionId != sessionId) return;
         var table = Read<ClientView>("view.json")?.Public;
         if (table?.SessionId != sessionId) table = ReadHostFrame()?.Public;
-        End(sessionId);
         try
         {
+            End(sessionId);
             if (table?.SessionId == sessionId)
             {
                 Write("table-summary.json", new

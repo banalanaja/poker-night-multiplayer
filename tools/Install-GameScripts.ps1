@@ -2,7 +2,7 @@ param(
     [string]$GameDirectory = (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)),
     [string]$TtgDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) '.local\tools\ttg-tools-1.16.1'),
     [string]$RuntimeDirectory = (Join-Path (Split-Path -Parent $PSScriptRoot) '.local\runtime'),
-    [string]$ModVersion = '0.2.0-preview.10',
+    [string]$ModVersion = '0.2.0-preview.11',
     [switch]$Uninstall
 )
 $ErrorActionPreference='Stop'
@@ -47,7 +47,7 @@ $sourceArchive=Join-Path $game 'Archives\CP_pc_Project_compressed.ttarch2'
 $sourceHash=(Get-FileHash -LiteralPath $sourceArchive).Hash
 & $bridge $tool $game $work '_' '_' '_' extract
 if($LASTEXITCODE -ne 0) { throw 'Falha ao extrair o bootstrap original localmente.' }
-$scripts=@{'_system.lua'='SystemWrapper.lua';'PNM_BootGuard.lua'='BootGuard.lua';'PNM_Runtime.lua'='Runtime.lua';'PNM_Json.lua'='Json.lua';'PNM_Adapter.lua'='PokerNightMultiplayer.lua';'PNM_Progress.lua'='Progress.lua'}
+$scripts=@{'_system.lua'='SystemWrapper.lua';'PNM_BootGuard.lua'='BootGuard.lua';'PNM_Runtime.lua'='Runtime.lua';'PNM_Json.lua'='Json.lua';'PNM_Adapter.lua'='PokerNightMultiplayer.lua';'PNM_Progress.lua'='Progress.lua';'PNM_Session.lua'='Session.lua'}
 foreach($entry in $scripts.GetEnumerator()) {
     & $compiler -s -o (Join-Path $work $entry.Key) (Join-Path $projectRoot ('game\'+$entry.Value))
     if($LASTEXITCODE -ne 0) { throw 'Falha ao compilar scripts Lua.' }

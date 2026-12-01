@@ -3,6 +3,7 @@ local config = installation
 local json = dofile("PNM_Json.lua")
 local adapter = dofile("PNM_Adapter.lua")
 local progress = dofile("PNM_Progress.lua")
+local session = dofile("PNM_Session.lua")
 local runtime = { loaded=true, turnId=0, sequence=0, lastCommand=0, localSequence=0, activeSeat=nil, street="idle", started=false }
 PNM_Runtime = runtime
 local names = { Max="max", Strongbad="strongBad", Heavy="heavy", Tycho="tycho", Player="player" }
@@ -28,13 +29,16 @@ local function read(name)
   local ok,result=pcall(json.decode,text);if ok then return result end
 end
 config=read("session-config.json")
-if not config then return end
+if type(config)~="table" or type(config.sessionId)~="string" then return end
 config.directory=installation.directory
 local function endRequested()
-  local ended=read("end.json")
-  return ended and ended.sessionId==config.sessionId
+  return not session.isActive(config.sessionId,read)
 end
-if endRequested() then return end
+if endRequested() then
+  local latest=read("session-config.json")
+  if type(latest)=="table" and latest.sessionId==config.sessionId then session.clearPrivateFiles(config.directory) end
+  return
+end
 assert(config.role=="host" or config.role=="client","Invalid role")
 local function markArrays(frame)
   json.array(frame.public.communityCards);json.array(frame.public.players)
@@ -62,6 +66,20 @@ end
 local function disableInput()
   if uiTurn then ChorePlay("ui_player_deactivate.chore") end
   LogicSet("Enable Betting UI",false);uiTurn=nil
+end
+local function finishSession()
+  runtime.ended=true
+  local latest=read("session-config.json")
+  if type(latest)~="table" or latest.sessionId~=config.sessionId then return end
+  local ended=read("end.json")
+  -- On an orderly stop the bridge saves the diagnostic summary before removing frames.
+  if type(ended)~="table" or ended.sessionId~=config.sessionId then session.clearPrivateFiles(config.directory) end
+  write("status.json",{loaded=true,installed=runtime.installed==true,ended=true,sessionId=config.sessionId,role=config.role})
+  view=nil
+  if runtime.tableReady and SceneIsActive("ui_player.scene") then
+    adapter.updateGuestPrivateHand(GameObject:GetTable(),config.localSeat,{})
+    disableInput()
+  end
 end
 local function queueLocalAction(self,code)
   if not view then return end
@@ -232,11 +250,15 @@ local function startIfRequested()
   -- The native Play Game callback closes its initialized menu before entering the table.
   -- Starting here races menu initialization and can leave the menu over the poker scene.
 end
+local function waitForGameToClose()
+  -- The native round expects a valid action. Keep it suspended until the game closes.
+  while true do WaitForNextFrame() end
+end
 local function awaitAction(player,state)
   Player.EvaluateAndAct(player,state)
   local gameTable=player.parentTable
   snapshot()
-  while true do
+  while not endRequested() do
     local latest=read("session-config.json")
     if latest and latest.sessionId==config.sessionId then config.controlledSeats=latest.controlledSeats end
     if not config.controlledSeats[runtime.activeSeat] then
@@ -254,17 +276,17 @@ local function awaitAction(player,state)
       local result={accepted=accepted,fatal=valid and not accepted,sessionId=config.sessionId,handId=action.handId,
         turnId=action.turnId,sequence=action.sequence,seat=action.seat,action=action.action}
       while not write("action-result.json",result) do
-        if endRequested() then return end
+        if endRequested() then return waitForGameToClose() end
         WaitForNextFrame()
       end
       if accepted then return code,label end
       if result.fatal then
-        while not endRequested() do WaitForNextFrame() end
-        return
+        return waitForGameToClose()
       end
     end
     WaitForNextFrame()
   end
+  return waitForGameToClose()
 end
 local function createInputProxy(gameTable)
   local proxy=HumanPlayer("Player",gameTable);proxy.QueueAction=queueLocalAction
@@ -286,9 +308,12 @@ local function install()
   runtime.installStage="launch_hook"
   local launch=CelebrityPoker
   CelebrityPoker=function(...)
-    if runtime.inGame then return end
+    if runtime.inGame or runtime.ended then return end
     runtime.nativeStartPending=true
-    while not runtime.started do WaitForNextFrame() end
+    while not runtime.started do
+      if endRequested() then return end
+      WaitForNextFrame()
+    end
     runtime.inGame=true
     LogicSet("bSilentBuyIn",true);GameObject.skipOpeningSequence=true
     -- Multiplayer always starts a separate tournament, regardless of a solo save.
@@ -372,13 +397,7 @@ local function install()
   local elapsed=0
   while true do
     if endRequested() then
-      runtime.ended=true
-      local latest=read("session-config.json")
-      if latest and latest.sessionId==config.sessionId then
-        for _,name in ipairs({"host-frame.json","host-frame.json.tmp"}) do os.remove(path(name)) end
-      end
-      disableInput()
-      write("status.json",{loaded=true,installed=true,ended=true,sessionId=config.sessionId,role=config.role})
+      finishSession()
       return
     end
     startIfRequested()
@@ -410,7 +429,10 @@ end
 write("status.json",{loaded=true,lua=_VERSION,sessionId=config.sessionId})
 ThreadStart(function()
   while not (GameObject and HumanPlayer and AIPlayer and Player and GameObject:GetTable()
-    and (config.role=="client" or (Pot and Pot.Resolve))) do WaitForNextFrame() end
+    and (config.role=="client" or (Pot and Pot.Resolve))) do
+    if endRequested() then finishSession();return end
+    WaitForNextFrame()
+  end
   local ok=pcall(install)
   if not ok then write("status.json",{loaded=true,installed=false,error="runtime_install_failed",stage=runtime.installStage,sessionId=config.sessionId,role=config.role}) end
 end)

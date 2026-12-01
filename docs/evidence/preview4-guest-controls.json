@@ -1,0 +1,24 @@
+{
+  "modVersion": "0.2.0-preview.4",
+  "steamBuild": "25257439",
+  "gameInstances": 1,
+  "gameRole": "guest",
+  "guestSeat": "heavy",
+  "host": "test table states served by the mod TCP transport",
+  "nativeMenuUsed": true,
+  "tableHudObserved": true,
+  "guestOwnCardsObserved": 2,
+  "maximumCommunityCardsObserved": 5,
+  "preflopPublicRevealedHands": 0,
+  "showdownPublicRevealedHands": 2,
+  "nativeInputsAccepted": [
+    { "button": "Call", "command": "call" },
+    { "button": "Bet", "command": "raise", "amount": 200 },
+    { "button": "Check", "command": "call" },
+    { "button": "Fold", "command": "fold" }
+  ],
+  "showdownClickGeneratedAction": false,
+  "finalStreet": "complete",
+  "snapshotError": false,
+  "privateCardValuesIncluded": false
+}

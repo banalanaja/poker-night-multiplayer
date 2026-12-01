@@ -78,7 +78,7 @@ local function updateInput(gameTable)
   inputProxy.folded=own.folded;inputProxy.allIn=own.allIn
   if config.role=="host" then inputProxy.cHand=gameTable.players[seatIndices[config.localSeat]].cHand end
   HumanPlayerUI_SetPlayer(inputProxy)
-  if #view.private.cards==2 then adapter.renderPrivateHand(gameTable,config.localSeat,view.private.cards) end
+  if config.role=="host" and #view.private.cards==2 then adapter.renderPrivateHand(gameTable,config.localSeat,view.private.cards) end
   for seat,name in pairs(seatNames) do
     local label=seat=="max" and "txt_max" or "txt_" .. name
     AgentSetProperty(label,kText,(view.names[seat] or "Bot") .. " / " .. name .. (seat==config.localSeat and " [VOCÊ]" or ""))
@@ -119,6 +119,7 @@ local function replica(gameTable)
   lastViewSequence=view.public.sequence
   local newHand=currentHand~=view.public.handId;currentHand=view.public.handId;gameTable.handNumber=currentHand
   if newHand then
+    adapter.updateGuestPrivateHand(gameTable,config.localSeat,{})
     gameTable:ClearCommunityCards()
     for _,player in ipairs(gameTable.players) do
       player:HideHandUI(true,true);player:HideHoleCardUI(true,true);player.cHand=Hand()
@@ -151,6 +152,7 @@ local function replica(gameTable)
     end
   end
   gameTable:RenderCards();LogicSet("iPotValue",view.public.pot)
+  adapter.updateGuestPrivateHand(gameTable,config.localSeat,view.private.cards)
   if newHand then ChorePlay("ui_player_potActivate.chore") end
   for i=1,#view.public.communityCards do AgentHide("obj_cardComm" .. i,false) end
   if #view.public.communityCards>=3 then for i=1,3 do AgentHide("obj_cardPokerFlop" .. i,false) end end

@@ -1,5 +1,9 @@
 # Mudanças por versão
 
+## 0.2.0-preview.5
+
+- A réplica esconde as cartas privadas da mão anterior ao receber uma nova distribuição. O convidado vê as faces quando as duas novas cartas chegam.
+
 ## 0.2.0-preview.4
 
 - O multiplayer usa os valores padrão quando faltam preferências válidas de baralho ou feltro. Uma preferência de baralho ausente podia interromper a passagem para a mesa.

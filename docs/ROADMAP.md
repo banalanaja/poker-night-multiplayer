@@ -17,6 +17,7 @@
 - [x] Substituir decisões de IA nos lugares ocupados; Heavy validado por TCP no motor real.
 - [x] Suspender o torneio local dos convidados na implementação Lua.
 - [x] Implementar réplica da mesa, cartas privadas, HUD e entradas locais.
+- [x] Exercitar a réplica e os botões nativos do convidado com estados de teste por TCP.
 - [ ] Validar todos esses caminhos entre duas instâncias reais.
 - [ ] Isolar saves, conquistas, recompensas e logs de cartas.
 - [ ] Completar uma mão entre duas máquinas; documentar evidência.

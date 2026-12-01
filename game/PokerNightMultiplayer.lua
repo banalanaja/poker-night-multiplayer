@@ -4,6 +4,7 @@ local M = {}
 local names = { "Max", "Strongbad", "Heavy", "Tycho", "Player" }
 local seats = { "max", "strongBad", "heavy", "tycho", "player" }
 local indexBySeat = {}
+local playerCardAgent = "obj_cardPokerPlayer"
 for i, seat in ipairs(seats) do indexBySeat[seat] = i end
 
 local function copyCards(container)
@@ -101,9 +102,15 @@ function M.renderPrivateHand(gameTable, seat, hand)
   -- Render only the local hand on the traditional camera's player card agents.
   for i, card in ipairs(hand) do
     assert(card.rank >= 2 and card.rank <= 14 and card.suit >= 1 and card.suit <= 4, "Invalid card")
-    CardRenderer_Render("obj_cardPokerPlayer" .. i, Card(card.rank, card.suit))
+    CardRenderer_Render(playerCardAgent .. i, Card(card.rank, card.suit))
   end
   LogicSet("sMP_LocalCharacter", localPlayer:GetName())
+end
+
+function M.updateGuestPrivateHand(gameTable, seat, hand)
+  local visible = #hand == 2
+  if visible then M.renderPrivateHand(gameTable, seat, hand) end
+  for i = 1, 2 do AgentHide(playerCardAgent .. i, not visible) end
 end
 
 function M.describeSeats()

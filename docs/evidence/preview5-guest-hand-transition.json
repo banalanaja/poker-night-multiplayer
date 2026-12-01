@@ -1,0 +1,18 @@
+{
+  "steamBuild": "25257439",
+  "reproducedIn": "0.2.0-preview.4",
+  "verifiedIn": "0.2.0-preview.5",
+  "gameInstances": 1,
+  "gameRole": "guest",
+  "guestSeat": "heavy",
+  "host": "test table states served by the mod TCP transport",
+  "oldFacesVisibleDuringEmptyDealBeforeFix": true,
+  "oldFacesVisibleDuringEmptyDealAfterFix": false,
+  "firstHandBoardCardsObserved": 5,
+  "secondHandBoardCardsDuringDeal": 0,
+  "secondHandOwnCardsAfterDeal": 2,
+  "nativeCallAcceptedInFirstHand": true,
+  "nativeCheckAcceptedInSecondHand": true,
+  "snapshotError": false,
+  "privateCardValuesIncluded": false
+}

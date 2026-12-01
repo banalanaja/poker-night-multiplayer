@@ -96,4 +96,19 @@ test("engine reveal flags cannot expose hands during dealing or an active bet", 
   context.activeSeat = nil
   assert(#adapter.capture(tableObject, context).public.revealedHands.tycho == 2)
 end)
+test("a guest's private card display clears between hands", function()
+  local hidden, rendered = {}, {}
+  function Card(rank, suit) return {rank=rank,suit=suit} end
+  function CardRenderer_Render(agent, card) rendered[agent]=card end
+  function AgentHide(agent, hide) hidden[agent]=hide end
+  function LogicSet() end
+
+  adapter.updateGuestPrivateHand(tableObject,"heavy",{{rank=6,suit=1},{rank=7,suit=3}})
+  assert(hidden.obj_cardPokerPlayer1==false and hidden.obj_cardPokerPlayer2==false)
+  adapter.updateGuestPrivateHand(tableObject,"heavy",{})
+  assert(hidden.obj_cardPokerPlayer1==true and hidden.obj_cardPokerPlayer2==true)
+  adapter.updateGuestPrivateHand(tableObject,"heavy",{{rank=13,suit=1},{rank=14,suit=3}})
+  assert(hidden.obj_cardPokerPlayer1==false and hidden.obj_cardPokerPlayer2==false)
+  assert(rendered.obj_cardPokerPlayer1.rank==13 and rendered.obj_cardPokerPlayer2.rank==14)
+end)
 print(passed .. " Lua adapter boundary tests passed; no live game validation.")

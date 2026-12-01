@@ -8,7 +8,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Testes de protocolo/autoridade/lobby/ponte/aplicativo | 13 passaram, incluindo cinco conexões TCP, diagnóstico sem dados privados e pacote adulterado |
 | Compilação DLL C++20 x64 | Passou |
 | CTest de filas, limites, concorrência e thread | Passou |
-| Adaptador Lua 5.2 com objetos de fronteira próprios | 9 casos, incluindo distribuição parcial e bloqueio de revelação durante apostas |
+| Adaptador Lua 5.2 com objetos de fronteira próprios | 10 casos, incluindo distribuição parcial, troca de mão e bloqueio de revelação durante apostas |
 | Codec JSON Lua próprio | 5 passaram |
 | Proteção Lua antes da inicialização original | 3 passaram: multiplayer ativo, solo e sessão encerrada |
 | Aplicativo Windows independente do SDK | Publicado e aberto com runtime .NET incorporado |
@@ -26,6 +26,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Revalidação da 0.2.0-preview.4 após corrigir preferências ausentes | Play Game abriu uma mesa, oito ações foram aceitas e a mão terminou com pote 0 e 50000 fichas |
 | Entrada pelo botão nativo do anfitrião | Call aceito pelo runtime e rodada avançou |
 | Réplica visual, executada em seguida na mesma máquina | Heavy identificado, duas cartas próprias, cinco comunitárias e fichas corretas |
+| Réplica e entradas nativas do convidado na 0.2.0-preview.4 | Uma janela real recebeu estados de teste por TCP, exibiu a mesa e enviou Call, Bet, Check e Fold |
 | Instalação, remoção e reinstalação | Passaram; arquivo alterado recusado e originais preservados |
 | Mão completa entre duas máquinas | Pendente |
 | Testes Radmin/Tailscale em duas máquinas | Pendentes |
@@ -51,6 +52,21 @@ convidado auxiliar recebeu a própria mão.
 Uma [segunda mão na mesma versão](evidence/preview4-original-seat-bot.json) usou Max como
 anfitrião e Tycho como convidado TCP auxiliar. O lugar original registrou cinco ações
 do bot e a mão terminou com pote 0 e 50000 fichas.
+
+O [teste da réplica na 0.2.0-preview.4](evidence/preview4-guest-controls.json) usou uma janela
+real no papel de convidado e estados de mesa controlados no anfitrião auxiliar. A janela
+exibiu duas cartas próprias, até cinco comunitárias e as revelações autorizadas no showdown.
+Os botões nativos enviaram quatro ações pelo TCP. O botão Check usa o comando `call`
+quando o valor a pagar é zero. Com o turno encerrado, um clique nessa área ficou sem efeito.
+
+Na [transição para a segunda mão](evidence/preview5-guest-hand-transition.json), a prévia
+anterior ainda mostrava as faces antigas depois que o convidado recebeu a mão vazia.
+O mesmo teste na 0.2.0-preview.5 mostrou a mesa sem cartas privadas durante a distribuição
+e exibiu as duas novas cartas no preflop. A janela também enviou Call na primeira mão e
+Check na segunda.
+
+Na tentativa de executar as duas cópias locais simultaneamente, a segunda execução encerrou
+com código 0 antes de abrir a janela. A partida com os dois jogos continua em aberto.
 
 O contexto restrito inicialmente impediu abrir sockets; o teste TCP passou quando executado
 com permissão de rede/processo. Isso é uma restrição do ambiente de teste, não uma falha do mod.

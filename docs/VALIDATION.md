@@ -8,7 +8,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Testes de protocolo/autoridade/lobby/ponte/aplicativo | 13 passaram, incluindo cinco conexões TCP, diagnóstico sem dados privados e pacote adulterado |
 | Compilação DLL C++20 x64 | Passou |
 | CTest de filas, limites, concorrência e thread | Passou |
-| Adaptador Lua 5.2 com objetos de fronteira próprios | 10 casos, incluindo distribuição parcial, troca de mão e bloqueio de revelação durante apostas |
+| Adaptador Lua 5.2 com objetos de fronteira próprios | 12 casos, incluindo privacidade, troca de mão, ações e saldo do pote durante o pagamento |
 | Codec JSON Lua próprio | 5 passaram |
 | Proteção Lua antes da inicialização original | 3 passaram: multiplayer ativo, solo e sessão encerrada |
 | Aplicativo Windows independente do SDK | Publicado e aberto com runtime .NET incorporado |
@@ -30,6 +30,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | All-in e pote paralelo com cinco lugares controlados | Cinco all-ins aceitos, pote principal de 49000, paralelo de 400, devolução de 600 e três eliminações |
 | Desconexão durante uma aposta | Fold aceito pelo motor na mão atual e check do bot no mesmo lugar na mão seguinte |
 | Empate e desconexão sem aposta a cobrir | Check automático aceito. O motor devolveu 200 fichas a cada um dos cinco lugares no empate |
+| Histórico e resultado dos potes na 0.2.0-preview.6 | A réplica real recebeu as cinco ações de uma vez e mostrou os potes de 49000 e 400 e seus vencedores |
 | Instalação, remoção e reinstalação | Passaram; arquivo alterado recusado e originais preservados |
 | Mão completa entre duas máquinas | Pendente |
 | Testes Radmin/Tailscale em duas máquinas | Pendentes |
@@ -84,6 +85,14 @@ O [teste de empate](evidence/preview5-native-tie.json) fixou a distribuição ap
 cópia de teste. O motor original avaliou as mãos e dividiu o pote de 1000 em cinco partes
 de 200. Max desconectou no flop sem uma aposta a cobrir, e o motor aceitou o check
 automático. O cenário confirma o cálculo e o pagamento no anfitrião.
+
+O [teste de resultados da 0.2.0-preview.6](evidence/preview6-native-pot-results.json) usou
+duas execuções separadas do jogo. O anfitrião concluiu duas mãos com cinco lugares
+controlados. A janela do convidado recebeu o estado final da segunda mão pelo TCP e
+exibiu os potes pagos, as fichas finais, os vencedores e as cartas comunitárias.
+Os estados observados durante o pagamento somaram 50000 fichas, incluindo o saldo do pote.
+A reprodução ignorou os estados intermediários, e o teste automatizado verifica também
+a ordem e os tipos das ações recebidas.
 
 O contexto restrito inicialmente impediu abrir sockets; o teste TCP passou quando executado
 com permissão de rede/processo. Isso é uma restrição do ambiente de teste, não uma falha do mod.

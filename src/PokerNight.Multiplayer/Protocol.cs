@@ -6,6 +6,7 @@ namespace PokerNight.Multiplayer;
 
 public enum Seat { Max, StrongBad, Heavy, Tycho, Player }
 public enum PokerAction { Check, Call, Fold, Raise, AllIn }
+public enum TableActionKind { Check, Call, Fold, Raise, AllIn, Bet }
 public sealed record SeatState(Seat Seat, string Nickname, bool IsBot, bool Connected, bool Ready);
 public sealed record LobbyState(Guid SessionId, int ProtocolVersion, string GameSha256, bool Started, SeatState[] Seats);
 public sealed record PublicPlayerState(Seat Seat, long Chips, long Contribution, bool Folded, bool AllIn, bool Eliminated);
@@ -18,13 +19,33 @@ public sealed record Card(int Rank, int Suit)
 }
 public sealed record PublicTableState(Guid SessionId, long HandId, long TurnId, long Sequence,
     Seat? ActiveSeat, string Street, long Pot, long ToCall, long MinimumRaise, Card[] CommunityCards,
-    PublicPlayerState[] Players, Dictionary<Seat, Card[]> RevealedHands, TableActionEvent? LastAction = null);
-public sealed record TableActionEvent(Seat Seat, PokerAction Action, long Amount, long TurnId);
+    PublicPlayerState[] Players, Dictionary<Seat, Card[]> RevealedHands,
+    TableActionEvent[]? RecentActions = null, TablePotAward[]? PotAwards = null)
+{
+    internal void ValidateEvents()
+    {
+        if (RecentActions is { Length: > 64 } || PotAwards is { Length: > 5 })
+            throw new InvalidDataException("Excesso de eventos da mesa.");
+        long previousTurn = 0;
+        foreach (var action in RecentActions ?? [])
+        {
+            if (action is null || action.TurnId <= previousTurn || action.TurnId > TurnId || action.Amount < 0)
+                throw new InvalidDataException("Ordem ou valor inválido no histórico da mesa.");
+            previousTurn = action.TurnId;
+        }
+        foreach (var award in PotAwards ?? [])
+            if (award is null || award.Amount <= 0 || award.Winners is not { Length: >= 1 and <= 5 } ||
+                award.Winners.Distinct().Count() != award.Winners.Length)
+                throw new InvalidDataException("Resultado de pote inválido.");
+    }
+}
+public sealed record TableActionEvent(Seat Seat, TableActionKind Action, long Amount, long TurnId, bool Raised = false);
+public sealed record TablePotAward(long Amount, Seat[] Winners);
 public sealed record PrivateHand(Guid SessionId, long HandId, long Sequence, Seat Seat, Card[] Cards);
 public sealed record PlayerAction([property: JsonRequired] Guid SessionId, [property: JsonRequired] long HandId,
     [property: JsonRequired] long TurnId, [property: JsonRequired] long Sequence,
     [property: JsonRequired] PokerAction Action, long Amount = 0);
-public static class BuildIdentity { public const string ModVersion = "0.2.0-preview.5"; }
+public static class BuildIdentity { public const string ModVersion = "0.2.0-preview.6"; }
 public sealed record Hello(int ProtocolVersion, string GameSha256, string Nickname,
     [property: JsonRequired] string ModVersion = BuildIdentity.ModVersion);
 public sealed record Welcome(Guid SessionId, Guid ConnectionId);
@@ -39,7 +60,7 @@ public sealed record WireMessage(string Type, JsonElement Payload)
 
 public static class WireCodec
 {
-    public const int Version = 3;
+    public const int Version = 4;
     public const int MaximumFrameBytes = 65536;
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {

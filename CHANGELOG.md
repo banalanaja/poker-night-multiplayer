@@ -1,5 +1,12 @@
 # Mudanças por versão
 
+## 0.2.0-preview.6
+
+- A réplica mantém um histórico das ações da mão para animar jogadas que chegaram entre duas leituras do jogo.
+- Ações de bet, raise e all-in usam os rótulos da mesa original.
+- A réplica mostra os valores dos potes resolvidos e identifica seus vencedores. As fichas já entregues deixam de aparecer no valor do pote.
+- A atualização dos arquivos de comunicação aguarda o bloqueio temporário do leitor Lua no Windows.
+
 ## 0.2.0-preview.5
 
 - A réplica esconde as cartas privadas da mão anterior ao receber uma nova distribuição. O convidado vê as faces quando as duas novas cartas chegam.

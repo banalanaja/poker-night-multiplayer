@@ -70,6 +70,7 @@ public sealed class GameClient(FileGameRuntime runtime)
                         var table = message.Read<PublicTableState>();
                         if (table.SessionId != session || table.CommunityCards is null || table.CommunityCards.Length > 5 || table.Players is null || table.Players.Length != 5)
                             throw new InvalidDataException("Mesa inválida.");
+                        table.ValidateEvents();
                         if (current is null || table.Sequence > current.Sequence) current = table;
                         break;
                     case "privateHand":

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 
 namespace PokerNight.Multiplayer;
@@ -45,13 +46,15 @@ public sealed class FileGameRuntime(string directory)
         {
             File.WriteAllBytes(temporary, data);
             // The engine's Lua reader does not grant FILE_SHARE_DELETE on Windows.
-            // Wait briefly for that reader to close before atomically replacing its view.
-            for (int attempt = 0; ; attempt++)
+            // Poll through short render-frame intervals before giving up on this IPC write.
+            long started = Stopwatch.GetTimestamp();
+            while (true)
             {
                 try { File.Move(temporary, path, overwrite: true); break; }
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
-                    if (attempt >= 19) throw new IOException("Não foi possível atualizar o IPC local.", e);
+                    if (Stopwatch.GetElapsedTime(started) >= TimeSpan.FromSeconds(1))
+                        throw new IOException($"Não foi possível atualizar o IPC local ({name}).", e);
                     Thread.Sleep(5);
                 }
             }

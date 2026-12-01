@@ -1,8 +1,7 @@
-# Protocolo v3
+# Protocolo v4
 
-A versão 3 exige também `modVersion` no `hello`; versões diferentes do mod são recusadas.
-A versão 2 acrescentou a ponte de partida e o turno associado aos erros de ação.
-Clientes das versões 1 e 2 são recusados na conexão.
+A versão 4 transmite o histórico de ações e os resultados dos potes no estado público.
+O `hello` exige a mesma versão do protocolo e do mod em todos os participantes.
 
 TCP por IP e porta escolhidos. Cada mensagem é JSON UTF-8 com envelope `{type,payload}`,
 precedida por comprimento de 4 bytes big-endian. Limite: 65536 bytes; profundidade JSON: 32.
@@ -12,11 +11,18 @@ O diagnóstico de lobby implementa `hello`, `welcome`, `selectSeat`, `ready`, `l
 O transporte do jogo acrescenta `publicTable`, `privateHand` e `action`.
 Não há comandos para executar código.
 Até quatro convidados se conectam ao anfitrião; handshake tem prazo de 10 segundos.
+O escritor IPC tolera leituras Lua abertas por até um segundo antes de reportar uma falha.
 
 ## Estado e autoridade
 
 - `LobbyState`: sessão, versão, hash e ocupação/prontidão dos cinco lugares.
 - `PublicTableState`: mão, turno, sequência, mesa, fichas e cartas já públicas.
+- `RecentActions`: até 64 ações públicas da mão atual em ordem de turno. O tipo mantém a distinção
+  de bet e raise e indica se um all-in foi um aumento. A réplica executa os eventos que ainda
+  faltam quando ignora estados intermediários.
+- `PotAwards`: valor e lugares vencedores de cada pote resolvido, em ordem de pagamento.
+  A lista começa no pote principal e reinicia na próxima mão. A mesa continua indicando
+  o saldo pendente do pote durante o pagamento.
 - `PrivateHand`: sessão, mão, sequência, lugar e cartas exclusivas desse destinatário.
 - `PlayerAction`: sessão, mão, turno, sequência monotônica, ação e quantidade de fichas.
 - `HostTableFrame`: estado interno do anfitrião; nunca serializar no transporte de convidados.

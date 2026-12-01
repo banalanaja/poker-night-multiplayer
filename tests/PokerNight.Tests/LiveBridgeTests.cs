@@ -53,9 +53,11 @@ static class LiveBridgeTests
             if (OperatingSystem.IsWindows())
             {
                 // Match Lua's reader: allow reads/writes, but not replacing the open file.
-                var reader = new FileStream(viewFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                using var reader = new FileStream(viewFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
                 Task replace = Task.Run(() => guest.Show(view));
-                await Task.Delay(30, timeout.Token); reader.Dispose();
+                await Task.Delay(200, timeout.Token);
+                if (replace.IsCompleted) throw new Exception("IPC replacement did not wait for the Lua reader.");
+                reader.Dispose();
                 await replace;
             }
             Write(Path.Combine(guestPath, "local-action.json"), new RuntimeAction(session, 1, 1, 1, Seat.Heavy, PokerAction.Call));
@@ -86,9 +88,37 @@ static class LiveBridgeTests
             Write(Path.Combine(guestPath, "local-action.json"), new RuntimeAction(session, 1, 1, 5, Seat.Heavy, PokerAction.Call));
             await Task.Delay(250, timeout.Token);
             if (File.Exists(command)) throw new Exception("Accepted engine result reopened the turn.");
-            Write(Path.Combine(hostPath, "host-frame.json"), new HostTableFrame(table with { TurnId = 2, Sequence = 2, ActiveSeat = Seat.Player }, hands));
-            await Wait(() => Read<ClientView>(viewFile).Public.TurnId == 2);
-            Write(Path.Combine(hostPath, "local-action.json"), new RuntimeAction(session, 1, 2, 1, Seat.Player, PokerAction.Call));
+            var second = table with
+            {
+                TurnId = 3,
+                Sequence = 2,
+                Street = "complete",
+                ActiveSeat = null,
+                RecentActions =
+                [
+                    new(Seat.Heavy, TableActionKind.Bet, 400, 1, Raised: true),
+                    new(Seat.Max, TableActionKind.AllIn, 100, 2)
+                ],
+                PotAwards = [new(200, [Seat.Max, Seat.Heavy]), new(100, [Seat.Heavy])]
+            };
+            Write(Path.Combine(hostPath, "host-frame.json"), new HostTableFrame(second, hands));
+            await Wait(() => Read<ClientView>(viewFile).Public.Sequence == 2);
+            var settled = Read<ClientView>(viewFile);
+            if (settled.Public.RecentActions is not { Length: 2 } history ||
+                history[0].Action != TableActionKind.Bet || !history[0].Raised || history[1].Raised ||
+                settled.Public.PotAwards is not { Length: 2 } awards ||
+                !awards[0].Winners.SequenceEqual([Seat.Max, Seat.Heavy]) ||
+                !awards[1].Winners.SequenceEqual([Seat.Heavy]) || settled.Public.RevealedHands.Count != 0)
+                throw new Exception("Ordered actions or public pot results were lost.");
+            try
+            {
+                PrivacyProjection.ForSeat(new(second with { RecentActions = [history[1], history[0]] }, hands), Seat.Heavy);
+                throw new Exception("Out-of-order animation events were permitted.");
+            }
+            catch (InvalidDataException) { }
+            Write(Path.Combine(hostPath, "host-frame.json"), new HostTableFrame(table with { HandId = 2, TurnId = 4, Sequence = 3, ActiveSeat = Seat.Player }, hands));
+            await Wait(() => Read<ClientView>(viewFile).Public.TurnId == 4);
+            Write(Path.Combine(hostPath, "local-action.json"), new RuntimeAction(session, 2, 4, 1, Seat.Player, PokerAction.Call));
             await Wait(() => File.Exists(command));
             WriteResult(Read<RuntimeAction>(command), accepted: false, fatal: true);
             try { await serverRun.WaitAsync(timeout.Token); }

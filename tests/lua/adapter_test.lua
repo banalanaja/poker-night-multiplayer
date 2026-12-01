@@ -111,4 +111,31 @@ test("a guest's private card display clears between hands", function()
   assert(hidden.obj_cardPokerPlayer1==false and hidden.obj_cardPokerPlayer2==false)
   assert(rendered.obj_cardPokerPlayer1.rank==13 and rendered.obj_cardPokerPlayer2.rank==14)
 end)
+test("the guest can restore action history without confusing bet or all-in", function()
+  local history = {}
+  for turn=1,65 do adapter.recordAction(history,"heavy","check",Player.Action.CALL,0,turn) end
+  assert(#history==64 and history[1].turnId==2 and history[64].turnId==65)
+  local result = {}
+  players[3].FireActionChore=function(self,code,label) result={code,label,self.lastBetAmount} end
+  adapter.recordAction(history,"heavy","bet",Player.Action.RAISE,200,66)
+  adapter.recordAction(history,"heavy","allIn",Player.Action.RAISE,300,67)
+  adapter.playAction(players[3],history[63])
+  assert(result[1]==Player.Action.RAISE and result[2]=="bet" and result[3]==200)
+  adapter.playAction(players[3],history[64])
+  assert(result[1]==Player.Action.RAISE and result[2]=="allIn")
+  adapter.recordAction(history,"heavy","allIn",Player.Action.CALL,100,68)
+  adapter.playAction(players[3],history[64])
+  assert(result[1]==Player.Action.CALL and result[2]=="allIn" and result[3]==100)
+end)
+test("payout does not double-count chips already credited by the engine", function()
+  local context={sessionId="test",handId=2,turnId=3,sequence=3,street="showdown",handTotal=4500}
+  local chips=players[5].chips
+  players[5].chips=1425
+  assert(adapter.capture(tableObject,context).public.pot==75)
+  players[5].chips=1500
+  assert(adapter.capture(tableObject,context).public.pot==0)
+  players[5].chips=chips
+  local won=adapter.potsWon({{amount=500,winners={"heavy","tycho"}},{amount=200,winners={"heavy"}}},"heavy")
+  assert(#won==2 and won[1]==1 and won[2]==2)
+end)
 print(passed .. " Lua adapter boundary tests passed; no live game validation.")

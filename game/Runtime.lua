@@ -9,6 +9,8 @@ local names = { Max="max", Strongbad="strongBad", Heavy="heavy", Tycho="tycho", 
 local seatNames={max="Max",strongBad="Strongbad",heavy="Heavy",tycho="Tycho",player="Player"}
 local seatIndices={max=1,strongBad=2,heavy=3,tycho=4,player=5}
 local view,inputProxy,currentHand,uiTurn,lastViewSequence,lastVisualTurn
+local recentActions,potAwards,handTotal={}, {}, nil
+local lastVisualPots=0
 local original = {}
 local function path(name) return config.directory .. "/" .. name end
 local function write(name,value)
@@ -35,6 +37,8 @@ if endRequested() then return end
 assert(config.role=="host" or config.role=="client","Invalid role")
 local function markArrays(frame)
   json.array(frame.public.communityCards);json.array(frame.public.players)
+  json.array(frame.public.recentActions);json.array(frame.public.potAwards)
+  for _,award in ipairs(frame.public.potAwards) do json.array(award.winners) end
   for _,cards in pairs(frame.holeCards) do json.array(cards) end
   for _,cards in pairs(frame.public.revealedHands) do json.array(cards) end
   if not frame.public.activeSeat then frame.public.activeSeat=json.null end
@@ -45,8 +49,9 @@ local function snapshot()
   if not gameTable or not gameTable.players or #gameTable.players~=5 then return end
   runtime.sequence=runtime.sequence+1
   local frame=adapter.capture(gameTable,{sessionId=config.sessionId,handId=gameTable.handNumber or 0,
-    turnId=runtime.turnId,sequence=runtime.sequence,activeSeat=runtime.activeSeat,street=runtime.street})
-  frame.public.lastAction=runtime.lastAction
+    turnId=runtime.turnId,sequence=runtime.sequence,activeSeat=runtime.activeSeat,street=runtime.street,handTotal=handTotal})
+  frame.public.recentActions=recentActions
+  frame.public.potAwards=potAwards
   markArrays(frame)
   write("host-frame.json",frame)
   return frame
@@ -79,9 +84,15 @@ local function updateInput(gameTable)
   if config.role=="host" then inputProxy.cHand=gameTable.players[seatIndices[config.localSeat]].cHand end
   HumanPlayerUI_SetPlayer(inputProxy)
   if config.role=="host" and #view.private.cards==2 then adapter.renderPrivateHand(gameTable,config.localSeat,view.private.cards) end
+  local awards=view.public.potAwards
   for seat,name in pairs(seatNames) do
     local label=seat=="max" and "txt_max" or "txt_" .. name
-    AgentSetProperty(label,kText,(view.names[seat] or "Bot") .. " / " .. name .. (seat==config.localSeat and " [VOCÊ]" or ""))
+    local suffix=seat==config.localSeat and " [VOCÊ]" or ""
+    if config.role=="client" and awards and awards~=json.null then
+      local won=adapter.potsWon(awards,seat)
+      if #won>0 then suffix=suffix .. " · P" .. table.concat(won,"/P") end
+    end
+    AgentSetProperty(label,kText,(view.names[seat] or "Bot") .. " / " .. name .. suffix)
   end
   local active=view.public.activeSeat
   if active~=json.null then LogicSet("sActivePlayer",seatNames[active] or "") end
@@ -115,10 +126,10 @@ local function originalSeatBot(player,state)
   return adapter.applyAction(gameTable,"player",command,state)
 end
 local function replica(gameTable)
-  if not runtime.tableReady or not view or view.public.sequence==lastViewSequence then return end
-  lastViewSequence=view.public.sequence
+  if not runtime.tableReady or not view or (lastViewSequence and view.public.sequence<=lastViewSequence) then return end
   local newHand=currentHand~=view.public.handId;currentHand=view.public.handId;gameTable.handNumber=currentHand
   if newHand then
+    lastVisualPots=0
     adapter.updateGuestPrivateHand(gameTable,config.localSeat,{})
     gameTable:ClearCommunityCards()
     for _,player in ipairs(gameTable.players) do
@@ -158,15 +169,31 @@ local function replica(gameTable)
   if #view.public.communityCards>=3 then for i=1,3 do AgentHide("obj_cardPokerFlop" .. i,false) end end
   if #view.public.communityCards>=4 then AgentHide("obj_cardPokerTurn",false) end
   if #view.public.communityCards>=5 then AgentHide("obj_cardPokerRiver",false) end
-  AgentSetProperty("txt_potAmount",kText,UI_ChipsToString(view.public.pot))
-  CameraManager_SetActiveCamera()
-  local event=view.public.lastAction
-  if event and event~=json.null and event.turnId~=lastVisualTurn then
-    lastVisualTurn=event.turnId
-    local actor=gameTable.players[seatIndices[event.seat]];actor.lastBetAmount=event.amount
-    local code=event.action=="fold" and Player.Action.FOLD or event.action=="raise" and Player.Action.RAISE or Player.Action.CALL
-    actor:FireActionChore(code,event.action)
+  local events=view.public.recentActions
+  if events and events~=json.null then
+    for _,event in ipairs(events) do
+      if event.turnId>(lastVisualTurn or 0) then
+        adapter.playAction(gameTable.players[seatIndices[event.seat]],event)
+        lastVisualTurn=event.turnId
+      end
+    end
   end
+  local potText=UI_ChipsToString(view.public.pot)
+  local awards=view.public.potAwards
+  if awards and awards~=json.null then
+    local amounts={}
+    for i,award in ipairs(awards) do
+      amounts[i]="P" .. i .. " " .. UI_ChipsToString(award.amount)
+      if i>lastVisualPots then
+        if #award.winners>1 then ChorePlay("ui_player_splitpot.chore") end
+        lastVisualPots=i
+      end
+    end
+    if view.public.street=="complete" and #amounts>0 then potText=table.concat(amounts,"  |  ") end
+  end
+  AgentSetProperty("txt_potAmount",kText,potText)
+  CameraManager_SetActiveCamera()
+  lastViewSequence=view.public.sequence
 end
 local function startIfRequested()
   if runtime.inGame then return end
@@ -253,7 +280,7 @@ local function install()
   local initialize=GameTable.Initialize
   GameTable.Initialize=function(self,...)
     initialize(self,...);inputProxy=createInputProxy(self)
-    lastViewSequence=nil;currentHand=nil;lastVisualTurn=nil
+    lastViewSequence=nil;currentHand=nil;lastVisualTurn=nil;lastVisualPots=0
   end
   inputProxy=createInputProxy(GameObject:GetTable())
   if config.role=="host" then
@@ -268,8 +295,20 @@ local function install()
       runtime.activeSeat=nil;runtime.street="showdown"
       return resolvePot(self,...)
     end
+    local settlePot=Pot.Resolve
+    Pot.Resolve=function(self,...)
+      local amount,winners=settlePot(self,...)
+      if runtime.street=="showdown" and amount>0 and #winners>0 then
+        local seats={}
+        for i,winner in ipairs(winners) do seats[i]=assert(names[winner:GetName()],"Unexpected winner") end
+        potAwards[#potAwards+1]={amount=amount,winners=seats}
+      end
+      return amount,winners
+    end
     local doRound=GameTable.DoRound
     GameTable.DoRound=function(self,...)
+      recentActions,potAwards={}, {}
+      handTotal=self:GetTableTotal()
       runtime.activeSeat=nil;runtime.street="dealing"
       local result={doRound(self,...)}
       runtime.activeSeat=nil;runtime.street="complete";snapshot()
@@ -286,7 +325,7 @@ local function install()
       if config.controlledSeats[runtime.activeSeat] then a,b=awaitAction(self,state)
       elseif runtime.activeSeat=="player" then a,b=originalSeatBot(self,state)
       else a,b=previous(self,state) end
-      runtime.lastAction={seat=runtime.activeSeat,action=b=="bet" and "raise" or b,amount=before-self:GetChips(),turnId=runtime.turnId}
+      adapter.recordAction(recentActions,runtime.activeSeat,b,a,before-self:GetChips(),runtime.turnId)
       runtime.activeSeat=nil
       return a,b
     end
@@ -331,7 +370,8 @@ local function install()
 end
 write("status.json",{loaded=true,lua=_VERSION,sessionId=config.sessionId})
 ThreadStart(function()
-  while not (GameObject and HumanPlayer and AIPlayer and Player and GameObject:GetTable()) do WaitForNextFrame() end
+  while not (GameObject and HumanPlayer and AIPlayer and Player and GameObject:GetTable()
+    and (config.role=="client" or (Pot and Pot.Resolve))) do WaitForNextFrame() end
   local ok=pcall(install)
   if not ok then write("status.json",{loaded=true,installed=false,error="runtime_install_failed",stage=runtime.installStage,sessionId=config.sessionId,role=config.role}) end
 end)

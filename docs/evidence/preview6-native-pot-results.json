@@ -1,0 +1,25 @@
+{
+  "modVersion": "0.2.0-preview.6",
+  "steamBuild": "25257439",
+  "protocol": 4,
+  "hostGameInstances": 1,
+  "guestGameInstancesDuringHostRun": 0,
+  "guestReplayInSeparateGameRun": true,
+  "controlledSeats": 5,
+  "firstHandActions": 8,
+  "secondHandAllIns": 5,
+  "observedChipTotalsIncludingOutstandingPot": [50000],
+  "nativeAwards": [
+    { "amount": 49000, "winners": ["max", "tycho"] },
+    { "amount": 400, "winners": ["max", "tycho"] }
+  ],
+  "finalStacks": { "max": 25300, "strongBad": 0, "heavy": 0, "tycho": 24700, "player": 0 },
+  "guestResultReplaySkippedIntermediateSnapshots": true,
+  "guestReplayActionsInFinalSnapshot": 5,
+  "guestReplayPotLabelsObserved": true,
+  "guestReplayWinnerLabelsObserved": true,
+  "guestReplayCommunityCardsObserved": 5,
+  "guestReplaySnapshotError": false,
+  "finalPot": 0,
+  "privateCardValuesIncluded": false
+}

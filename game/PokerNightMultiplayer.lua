@@ -25,7 +25,7 @@ function M.capture(gameTable, context)
     pot = gameTable:GetPotManager():GetAmount(), toCall = 0, minimumRaise = 0,
     communityCards = copyCards(gameTable:GetCommunityCards().cards), players = {}, revealedHands = {}
   }
-  local private = {}
+  local private, stacks = {}, 0
   local resolving = context.street == "showdown" or context.street == "complete"
   local mayReveal = not context.activeSeat and context.street ~= "dealing" and context.street ~= "idle"
   for i, player in ipairs(gameTable:GetPlayers()) do
@@ -35,6 +35,7 @@ function M.capture(gameTable, context)
       seat = seat, chips = player:GetChips(), contribution = player:GetChipsInPot(),
       folded = player:IsFolded(), allIn = player:IsAllIn(), eliminated = player:IsBusted()
     }
+    stacks = stacks + public.players[#public.players].chips
     local holeCards=copyCards(player:GetHand().holeCards)
     -- Dealing yields between cards; only publish complete hands.
     private[seat] = #holeCards==2 and holeCards or {}
@@ -47,8 +48,36 @@ function M.capture(gameTable, context)
       public.minimumRaise = public.toCall + math.max(gameTable:GetBigBlindValue(), LogicGet("iLastRaiseAmount") or 0)
     end
   end
+  if resolving and context.handTotal then
+    -- Native pots remain recorded during animations after their chips have been credited.
+    public.pot = math.max(0, math.min(public.pot, context.handTotal - stacks))
+  end
   -- Host-only return value. Transport must project this into PublicTableState and one PrivateHand.
   return { public = public, holeCards = private }
+end
+
+function M.recordAction(history, seat, label, code, amount, turnId)
+  if not label then return end
+  history[#history+1] = { seat=seat, action=label, amount=amount, turnId=turnId, raised=code==Player.Action.RAISE }
+  if #history>64 then table.remove(history,1) end
+end
+
+function M.playAction(player, event)
+  local code = Player.Action.CALL
+  if event.action=="fold" then code=Player.Action.FOLD
+  elseif event.raised or event.action=="raise" or event.action=="bet" then code=Player.Action.RAISE end
+  player.lastBetAmount=event.amount
+  player:FireActionChore(code,event.action)
+end
+
+function M.potsWon(awards, seat)
+  local won = {}
+  for index, award in ipairs(awards) do
+    for _, winner in ipairs(award.winners) do
+      if winner==seat then won[#won+1]=index end
+    end
+  end
+  return won
 end
 
 -- Finish validation before any engine mutation, so only rejected requests can be retried.

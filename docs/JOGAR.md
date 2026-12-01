@@ -29,6 +29,10 @@ Mantenham o aplicativo aberto. Lugares restantes usam bots. A porta padrão é T
 se o Windows pedir acesso à rede, permitam o aplicativo na rede usada pela VPN/LAN.
 Não é necessário desativar o firewall. Sem VPN, o mod não configura roteador/NAT.
 
+No resultado, a mesa do convidado mostra os potes resolvidos. **P1** indica o pote
+principal e **P2** em diante indicam os potes paralelos. Os mesmos números aparecem
+junto aos nomes dos vencedores de cada pote.
+
 ## Se algo falhar
 
 Em **cada computador que apresentou problema**, clique em **Exportar diagnóstico**.

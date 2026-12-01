@@ -7,6 +7,7 @@ public static class PrivacyProjection
 {
     public static (PublicTableState Public, PrivateHand Private) ForSeat(HostTableFrame frame, Seat seat)
     {
+        frame.Public.ValidateEvents();
         if (!frame.HoleCards.TryGetValue(seat, out var hand)) hand = [];
         if (hand.Length is not (0 or 2)) throw new InvalidDataException("Mão privada inválida.");
         foreach (var card in hand) card.Validate();

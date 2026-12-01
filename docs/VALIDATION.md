@@ -48,6 +48,10 @@ O [registro da mão](evidence/preview4-local-hand.json) documenta o percurso de 
 ao resultado em uma instância real. Os dois lugares enviaram ações por IPC e TCP, e o
 convidado auxiliar recebeu a própria mão.
 
+Uma [segunda mão na mesma versão](evidence/preview4-original-seat-bot.json) usou Max como
+anfitrião e Tycho como convidado TCP auxiliar. O lugar original registrou cinco ações
+do bot e a mão terminou com pote 0 e 50000 fichas.
+
 O contexto restrito inicialmente impediu abrir sockets; o teste TCP passou quando executado
 com permissão de rede/processo. Isso é uma restrição do ambiente de teste, não uma falha do mod.
 

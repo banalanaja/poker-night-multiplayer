@@ -26,7 +26,7 @@
 [Validação de personagens e situações de torneio](https://github.com/banalanaja/poker-night-multiplayer/issues/1)
 
 - [ ] Validar qualquer personagem e até cinco humanos.
-- [ ] Adaptar bot para o lugar original quando livre.
+- [x] Adaptar bot para o lugar original quando livre e confirmar suas ações em uma mão no jogo real.
 - [ ] Sincronizar eventos de ação, animações e resultados.
 - [ ] Testar all-in, potes paralelos, empates, eliminação e desconexão.
 

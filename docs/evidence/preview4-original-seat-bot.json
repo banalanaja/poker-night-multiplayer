@@ -1,0 +1,18 @@
+{
+  "modVersion": "0.2.0-preview.4",
+  "steamBuild": "25257439",
+  "gameInstances": 1,
+  "hostSeat": "max",
+  "guestSeat": "tycho",
+  "guest": "headless TCP companion",
+  "originalPlayerSeat": "bot",
+  "originalPlayerSeatActionsObserved": 5,
+  "streets": ["preflop", "flop", "turn", "river", "showdown", "complete"],
+  "hostActionsAccepted": 5,
+  "guestActionsAccepted": 8,
+  "guestOwnCardsObserved": 2,
+  "finalPot": 0,
+  "finalTotalChips": 50000,
+  "snapshotError": false,
+  "privateCardValuesIncluded": false
+}

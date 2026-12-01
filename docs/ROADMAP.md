@@ -20,6 +20,7 @@
 - [x] Exercitar a réplica e os botões nativos do convidado com estados de teste por TCP.
 - [ ] Validar todos esses caminhos entre duas instâncias reais.
 - [x] Verificar por hash e data que uma mão multiplayer preserva os arquivos solo locais.
+- [x] Conferir [conquistas no perfil Steam](evidence/preview11-steam-achievements.json) antes e depois de uma vitória multiplayer local com o lugar original.
 - [ ] Isolar saves, conquistas, recompensas e logs de cartas.
 - [ ] Completar uma mão entre duas máquinas; documentar evidência.
 

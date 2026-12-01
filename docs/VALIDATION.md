@@ -38,6 +38,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Abertura automática da pasta selecionada | A prévia 10 abriu a cópia selecionada pelo aplicativo. O botão de abertura manteve o mesmo processo |
 | Réplica de convidado nos cinco lugares | Cada lugar enviou duas jogadas pelos botões do jogo e recebeu a mão privada correta em duas distribuições |
 | Encerramento forçado do auxiliar | O anfitrião encerrou a sessão ao expirar o sinal local e removeu os arquivos temporários com cartas. O convidado auxiliar limpou sua visão |
+| Conquistas Steam após vitória multiplayer | O lugar original foi campeão. A leitura de 20 conquistas na conta conectada mostrou estados e datas iguais antes e depois |
 | Mão completa entre duas máquinas | Pendente |
 | Testes Radmin/Tailscale em duas máquinas | Pendentes |
 
@@ -107,7 +108,7 @@ as preferências nativas de inicialização. Não surgiu arquivo de progresso.
 Um convidado teve seus campos TCP verificados do início ao fim, sem armazenar valores
 de cartas no registro. Os cinco auxiliares removeram seus estados com cartas ao encerrar.
 Os dois ZIPs exportados após a sessão conservaram o turno 20 e a etapa `complete`.
-A auditoria de conquistas da Steam e os mesmos testes em dois PCs seguem em aberto.
+O teste em dois PCs segue em aberto. A leitura do perfil Steam foi acrescentada na prévia 11.
 
 O [teste de encerramento de torneio](evidence/preview8-native-tournament-end.json) usou
 o motor original e quatro convidados auxiliares. Cinco all-ins terminaram com o lugar
@@ -121,7 +122,7 @@ quatro convidados auxiliares. A segunda terminou com duas eliminações e o pote
 Não vimos uma janela de recompensa na transição entre as mãos. O hash do log local
 `stats_log.txt` da Steam permaneceu igual durante as duas mãos. O teste Lua exercitou
 diretamente o bloqueio das ofertas, das tentativas de desbloqueio e das chamadas Lua
-de conquista. A verificação das conquistas no perfil Steam segue pendente.
+de conquista. A prévia 11 conferiu as conquistas na conta conectada.
 
 O [teste do pacote distribuído](evidence/preview9-package-lifecycle.json) usou os ZIPs
 públicos das prévias 8 e 9 e comparou os hashes com os do GitHub. O aplicativo Windows
@@ -151,6 +152,16 @@ auxiliar do anfitrião durante o preflop no motor original. O jogo permaneceu ab
 registrou o fim da sessão ao expirar o sinal e parou de publicar estados. Os arquivos
 temporários com cartas do anfitrião e a visão do convidado auxiliar foram removidos.
 A inicialização solo após uma sessão expirada foi exercitada no teste Lua.
+
+O [teste do perfil Steam](evidence/preview11-steam-achievements.json) usou uma cópia
+compatível do jogo com a Steam aberta e quatro convidados auxiliares. O processo
+do jogo carregou a biblioteca da Steam e o overlay. O lugar original venceu um
+torneio com cinco all-ins aceitos. A leitura das 20 conquistas via Steamworks antes
+e depois do torneio retornou estados e datas iguais, e a conquista de primeira
+vitória permaneceu bloqueada. Uma segunda leitura após o fechamento confirmou os
+resultados. Os três arquivos do perfil solo registrado conservaram seus hashes e
+datas. A API de inventário da Steam retornou erro nas duas consultas, portanto o
+estado de recompensas na plataforma continua sem verificação.
 
 O contexto restrito inicialmente impediu abrir sockets; o teste TCP passou quando executado
 com permissão de rede/processo. Isso é uma restrição do ambiente de teste, não uma falha do mod.

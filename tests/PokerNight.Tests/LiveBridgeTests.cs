@@ -21,7 +21,13 @@ static class LiveBridgeTests
         {
             while (!condition()) { timeout.Token.ThrowIfCancellationRequested(); await Task.Delay(30, timeout.Token); }
         }
-        T Read<T>(string name) => JsonSerializer.Deserialize<T>(File.ReadAllText(name), WireCodec.Json)!;
+        string ReadText(string name)
+        {
+            using var file = new FileStream(name, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(file);
+            return reader.ReadToEnd();
+        }
+        T Read<T>(string name) => JsonSerializer.Deserialize<T>(ReadText(name), WireCodec.Json)!;
         void Write<T>(string name, T value)
         {
             string temporary = name + ".tmp";
@@ -48,13 +54,17 @@ static class LiveBridgeTests
             await Wait(() => File.Exists(viewFile));
             var view = Read<ClientView>(viewFile);
             if (view.Private.Seat != Seat.Heavy || !view.Private.Cards.SequenceEqual(hands[Seat.Heavy])) throw new Exception("Guest hand mismatch.");
-            if (File.ReadAllText(viewFile).Contains("holeCards", StringComparison.Ordinal)) throw new Exception("Host-only data leaked.");
+            if (ReadText(viewFile).Contains("holeCards", StringComparison.Ordinal)) throw new Exception("Host-only data leaked.");
             if (view.Private.Cards.Intersect(hands[Seat.Max]).Any()) throw new Exception("Opponent cards leaked.");
             if (OperatingSystem.IsWindows())
             {
                 // Match Lua's reader: allow reads/writes, but not replacing the open file.
-                using var reader = new FileStream(viewFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                Task replace = Task.Run(() => guest.Show(view));
+                string lockPath = Path.Combine(root, "lua-reader");
+                var lockedRuntime = new FileGameRuntime(lockPath);
+                lockedRuntime.Configure(new(session, "client", Seat.Heavy, new() { [Seat.Heavy] = true }));
+                lockedRuntime.Show(view);
+                using var reader = new FileStream(Path.Combine(lockPath, "view.json"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                Task replace = Task.Run(() => lockedRuntime.Show(view));
                 await Task.Delay(200, timeout.Token);
                 if (replace.IsCompleted) throw new Exception("IPC replacement did not wait for the Lua reader.");
                 reader.Dispose();
@@ -141,7 +151,7 @@ static class LiveBridgeTests
             try { await guestRun; } catch (OperationCanceledException) { }
             try { await serverRun; } catch (InvalidDataException) when (engineFailureObserved) { }
             // Fixed task-owned files only; do not recursively remove a computed directory.
-            foreach (string directory in new[] { hostPath, guestPath })
+            foreach (string directory in Directory.EnumerateDirectories(root))
             {
                 foreach (string file in Directory.EnumerateFiles(directory)) File.Delete(file);
                 Directory.Delete(directory);

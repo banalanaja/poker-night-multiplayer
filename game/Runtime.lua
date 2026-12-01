@@ -2,6 +2,7 @@ local installation = dofile("PNM_InstallConfig.lua")
 local config = installation
 local json = dofile("PNM_Json.lua")
 local adapter = dofile("PNM_Adapter.lua")
+local progress = dofile("PNM_Progress.lua")
 local runtime = { loaded=true, turnId=0, sequence=0, lastCommand=0, localSequence=0, activeSeat=nil, street="idle", started=false }
 PNM_Runtime = runtime
 local names = { Max="max", Strongbad="strongBad", Heavy="heavy", Tycho="tycho", Player="player" }
@@ -32,19 +33,6 @@ local function endRequested()
 end
 if endRequested() then return end
 assert(config.role=="host" or config.role=="client","Invalid role")
-local function protectProgress()
-  local values,present={},{}
-  local getter=PersistentData_Get
-  PersistentData_Get=function(key) if present[key] then return values[key] end;return getter(key) end
-  PersistentData_Set=function(key,value) present[key]=true;values[key]=value end
-  PersistentData_Remove=function(key) present[key]=true;values[key]=nil end
-  for _,name in ipairs({"SavePrefs","SaveGame","PersistentData_Save","CelebrityPoker_SaveGame","AchievementManager_Unlock"}) do
-    if type(_G[name])=="function" then original[name]=_G[name];_G[name]=function() end end
-  end
-  -- Original debug output includes all players' cards. Suppress it in this isolated session.
-  original.print=print;original.Print=Print;print=function() end;Print=function() end
-  PersistentData_Set("Showed Tutorial",true)
-end
 local function markArrays(frame)
   json.array(frame.public.communityCards);json.array(frame.public.players)
   for _,cards in pairs(frame.holeCards) do json.array(cards) end
@@ -237,7 +225,7 @@ local function createInputProxy(gameTable)
 end
 local function install()
   runtime.installStage="protect_progress"
-  protectProgress()
+  progress.install()
   original.aiEvaluate=AIPlayer.EvaluateAndAct
   runtime.installStage="launch_hook"
   local launch=CelebrityPoker
@@ -248,8 +236,14 @@ local function install()
     runtime.inGame=true
     LogicSet("bSilentBuyIn",true);GameObject.skipOpeningSequence=true
     -- Multiplayer always starts a separate tournament, regardless of a solo save.
-    local result={launch(false)};runtime.tableReady=true
-    return table.unpack(result)
+    local result=table.pack(pcall(launch,false))
+    if not result[1] then
+      write("status.json",{loaded=true,installed=true,progressIsolated=true,error="native_game_start_failed",
+        stage="native_game_start",sessionId=config.sessionId,role=config.role})
+      return
+    end
+    runtime.tableReady=true
+    return table.unpack(result,2,result.n)
   end
   local getPlayer=GameTable.GetPlayer
   runtime.installStage="input_proxy"

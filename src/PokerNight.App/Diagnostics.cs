@@ -130,8 +130,8 @@ public static class DiagnosticBundle
         var status = runtime.Status;
         object? safeStatus = status is null ? null : new { status.Loaded, status.Installed, status.ProgressIsolated,
             status.SnapshotError, status.Ended, role = status.Role is "host" or "client" ? status.Role : null,
-            stage = status.Stage is "bindings" or "table" or "input" or "protect_progress" or "launch_hook" or "input_proxy" or "host_hooks" or "replica_hooks" or "runtime_loop" ? status.Stage : null,
-            installFailed = status.Error == "runtime_install_failed" };
+            stage = status.Stage is "bindings" or "table" or "input" or "protect_progress" or "launch_hook" or "input_proxy" or "host_hooks" or "replica_hooks" or "runtime_loop" or "native_game_start" ? status.Stage : null,
+            installFailed = status.Error == "runtime_install_failed", gameStartFailed = status.Error == "native_game_start_failed" };
         string? executableHash = null;
         try
         {

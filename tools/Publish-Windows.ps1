@@ -1,4 +1,4 @@
-param([string]$Version = '0.2.0-preview.3')
+param([string]$Version = '0.2.0-preview.4')
 $ErrorActionPreference='Stop'
 if($Version -notmatch '^\d+\.\d+\.\d+(-[a-z0-9.]+)?$') { throw 'Versão inválida.' }
 $project=Split-Path -Parent $PSScriptRoot

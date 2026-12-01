@@ -1,5 +1,11 @@
 # Mudanças por versão
 
+## 0.2.0-preview.4
+
+- O multiplayer usa os valores padrão quando faltam preferências válidas de baralho ou feltro. Uma preferência de baralho ausente podia interromper a passagem para a mesa.
+- A sessão apresenta um torneio novo ao motor e mantém as alterações de progressão em memória.
+- O diagnóstico distingue falhas ao abrir a mesa pelo menu.
+
 ## 0.2.0-preview.3
 
 - O turno volta a aceitar entrada quando o jogo recusa a ação antes de alterar a mesa. Uma falha durante a aplicação da ação encerra a sala.

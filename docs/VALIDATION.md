@@ -23,6 +23,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | REA/Ghidra no jogo completo | Concluído após ampliar o limite inicial |
 | Leitura e aplicação de ação em partida real | Call: stack 10000 → 9800, contribuição 200 e turno avançou |
 | Mão completa no motor original com convidado TCP sem janela | Passou: preflop até resultado, pote 0, total 50000 fichas |
+| Revalidação da 0.2.0-preview.4 após corrigir preferências ausentes | Play Game abriu uma mesa, oito ações foram aceitas e a mão terminou com pote 0 e 50000 fichas |
 | Entrada pelo botão nativo do anfitrião | Call aceito pelo runtime e rodada avançou |
 | Réplica visual, executada em seguida na mesma máquina | Heavy identificado, duas cartas próprias, cinco comunitárias e fichas corretas |
 | Instalação, remoção e reinstalação | Passaram; arquivo alterado recusado e originais preservados |
@@ -39,6 +40,13 @@ mesmo turno, o encerramento em caso de falha durante a aplicação e a indicaç�
 nas réplicas depois que um convidado se desconecta. Esses cenários usam runtimes locais
 e TCP. O [teste em dois PCs](https://github.com/banalanaja/poker-night-multiplayer/issues/3)
 acompanha o aceite no jogo real.
+
+Na prévia 0.2.0-preview.4, o jogo abriu a mesa com as preferências padrão e iniciou uma
+sessão com contadores em memória. O teste de regressão Lua cobre opções de baralho e
+feltro ausentes ou inválidas, e verifica que as alterações do mod ficam na sessão.
+O [registro da mão](evidence/preview4-local-hand.json) documenta o percurso de **Play Game**
+ao resultado em uma instância real. Os dois lugares enviaram ações por IPC e TCP, e o
+convidado auxiliar recebeu a própria mão.
 
 O contexto restrito inicialmente impediu abrir sockets; o teste TCP passou quando executado
 com permissão de rede/processo. Isso é uma restrição do ambiente de teste, não uma falha do mod.

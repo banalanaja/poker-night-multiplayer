@@ -15,7 +15,9 @@ static class AppTests
                 @public = new { handId = 7, turnId = 11, sequence = 21, activeSeat = "heavy", street = "flop", communityCards = new[] { secret } },
                 @private = new { cards = new[] { secret } }, names = secret, deck = secret, seed = secret }));
             File.WriteAllText(Path.Combine(root, "host-frame.json"), secret);
-            File.WriteAllText(Path.Combine(root, "status.json"), JsonSerializer.Serialize(new { loaded = true, installed = true, sessionId = Guid.NewGuid(), role = "client", snapshotError = true, stage = "table", error = secret }));
+            File.WriteAllText(Path.Combine(root, "status.json"), JsonSerializer.Serialize(new {
+                loaded = true, installed = true, sessionId = Guid.NewGuid(), role = "client",
+                snapshotError = true, stage = "native_game_start", error = "native_game_start_failed", lua = secret }));
             File.WriteAllText(Path.Combine(root, "save.bundle"), secret); File.WriteAllText(Path.Combine(root, "game.log"), secret);
             var journal = new DiagnosticJournal(root); journal.Add("session_failed", new IOException(secret));
             journal.Add("install_failed", new InstallationException(secret, "compile_lua", 1));
@@ -31,8 +33,11 @@ static class AppTests
                 if (text.Contains(secret) || text.Contains(root)) throw new Exception("Private data leaked into diagnostic ZIP.");
             }
             using var report = JsonDocument.Parse(new StreamReader(zip.GetEntry("diagnostico.json")!.Open()).ReadToEnd());
+            var runtime = report.RootElement.GetProperty("runtime");
             if (report.RootElement.GetProperty("table").GetProperty("turnId").GetInt64() != 11 ||
-                !report.RootElement.GetProperty("runtime").GetProperty("SnapshotError").GetBoolean()) throw new Exception("Missing useful diagnostic context.");
+                !runtime.GetProperty("SnapshotError").GetBoolean() ||
+                runtime.GetProperty("stage").GetString() != "native_game_start" ||
+                !runtime.GetProperty("gameStartFailed").GetBoolean()) throw new Exception("Missing useful diagnostic context.");
             return Task.CompletedTask;
         }
         finally { foreach (var file in Directory.EnumerateFiles(root)) File.Delete(file); Directory.Delete(root); }

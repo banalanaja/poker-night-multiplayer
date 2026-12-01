@@ -38,4 +38,5 @@ jobs:
           lua5.2 tests/lua/adapter_test.lua
           lua5.2 tests/lua/json_test.lua
           lua5.2 tests/lua/boot_guard_test.lua
+          lua5.2 tests/lua/progress_test.lua
           luac5.2 -p game/*.lua

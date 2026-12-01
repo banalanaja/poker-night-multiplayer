@@ -1,0 +1,18 @@
+{
+  "modVersion": "0.2.0-preview.4",
+  "steamBuild": "25257439",
+  "gameInstances": 1,
+  "hostSeat": "player",
+  "guestSeat": "heavy",
+  "guest": "headless TCP companion",
+  "nativeMenuUsed": true,
+  "streets": ["preflop", "flop", "turn", "river", "showdown", "complete"],
+  "hostActionsAccepted": 4,
+  "guestActionsAccepted": 4,
+  "guestOwnCardsObserved": 2,
+  "totalChipsIncludingPotDuringTurn": 50000,
+  "finalPot": 0,
+  "finalTotalChips": 50000,
+  "snapshotError": false,
+  "privateCardValuesIncluded": false
+}

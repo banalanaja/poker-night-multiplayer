@@ -14,7 +14,7 @@ A réplica e o HUD estão em validação. Uma mão entre duas máquinas ainda pr
 
 ## Instalar e jogar sem terminal
 
-Baixe o [pacote Windows de testes](https://github.com/banalanaja/poker-night-multiplayer/releases/tag/v0.2.0-preview.3),
+Baixe o [pacote Windows de testes](https://github.com/banalanaja/poker-night-multiplayer/releases/tag/v0.2.0-preview.4),
 extraia e abra `PokerNightMultiplayer.exe`. O aplicativo detecta o jogo, instala os scripts,
 cria/entra na sala e abre a Steam. Não é necessário instalar .NET ou ferramentas de desenvolvimento.
 Veja o [guia para jogar com um amigo](docs/JOGAR.md).
@@ -53,6 +53,7 @@ Os testes Lua podem ser executados com Lua 5.2, a partir da raiz:
 lua tests/lua/adapter_test.lua
 lua tests/lua/json_test.lua
 lua tests/lua/boot_guard_test.lua
+lua tests/lua/progress_test.lua
 ```
 
 Eles usam objetos de fronteira próprios; não contêm scripts originais do jogo.

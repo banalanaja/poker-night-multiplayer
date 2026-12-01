@@ -36,6 +36,7 @@ ocorreu numa máquina, o ZIP dela é o mais importante; os dois ajudam a compara
 - `session_failed`: conexão, versão, personagem ocupado ou comunicação encerrada.
 - `runtime_failed`: erro detectado dentro do jogo.
 - `input_proxy`, `host_hooks`, `replica_hooks`: etapa em que a integração começou a falhar.
+- `native_game_start`: falha ao abrir a mesa pelo menu do jogo.
 - `table` / `input`: captura/réplica da mesa ou interface de ações.
 
 Os eventos persistem entre aberturas para preservar falhas anteriores. Arquivos internos

@@ -29,6 +29,7 @@
 
 - [ ] Validar qualquer personagem e até cinco humanos.
 - [x] Confirmar jogadas dos cinco lugares no motor original com quatro convidados TCP auxiliares.
+- [x] Exercitar [os cinco lugares como convidado](evidence/preview10-guest-seat-matrix.json) no motor original com estados de teste por TCP, em execuções separadas.
 - [x] Adaptar bot para o lugar original quando livre e confirmar suas ações em uma mão no jogo real.
 - [x] Enviar histórico de ações e resultados dos potes, com exibição verificada em uma réplica real separada.
 - [x] Exibir eliminações e o campeão no resultado, verificados em uma réplica real separada.

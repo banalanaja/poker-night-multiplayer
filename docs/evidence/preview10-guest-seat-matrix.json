@@ -1,0 +1,26 @@
+{
+  "platform": "Windows x64",
+  "steamBuild": "25257439",
+  "modVersion": "0.2.0-preview.10",
+  "guestRuns": "five sequential runs of the original game",
+  "host": "headless TCP launcher sending test table states",
+  "gameInstancesPerRun": 1,
+  "seats": [
+    { "seat": "max", "nativeCallsReceived": 2 },
+    { "seat": "strongBad", "nativeCallsReceived": 2 },
+    { "seat": "heavy", "nativeCallsReceived": 2 },
+    { "seat": "tycho", "nativeCallsReceived": 2 },
+    { "seat": "player", "nativeCallsReceived": 2 }
+  ],
+  "observedForEverySeat": {
+    "preflopPublicReveals": 0,
+    "privateHandMatched": true,
+    "showdownBoardCards": 5,
+    "showdownPublicHands": 2,
+    "oldPrivateHandCleared": true,
+    "newPrivateHandMatched": true,
+    "replicaErrorObserved": false
+  },
+  "cardValuesIncluded": false,
+  "originalFilesVerifiedAfterRemoval": 21
+}

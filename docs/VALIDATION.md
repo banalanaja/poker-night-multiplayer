@@ -36,6 +36,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Instalação, remoção e reinstalação | Passaram; arquivo alterado recusado e originais preservados |
 | Atualização do ZIP público no Windows | Prévia 8 instalada e atualizada para a prévia 9. A integração carregou no jogo. A remoção preservou 21 arquivos originais |
 | Abertura automática da pasta selecionada | A prévia 10 abriu a cópia selecionada pelo aplicativo. O botão de abertura manteve o mesmo processo |
+| Réplica de convidado nos cinco lugares | Cada lugar enviou duas jogadas pelos botões do jogo e recebeu a mão privada correta em duas distribuições |
 | Mão completa entre duas máquinas | Pendente |
 | Testes Radmin/Tailscale em duas máquinas | Pendentes |
 
@@ -135,6 +136,14 @@ um convidado auxiliar entrou na sala do aplicativo. O processo veio da pasta
 selecionada e carregou a integração da sessão. Clicar em **Abrir jogo** novamente
 manteve a mesma instância. A seleção da instalação registrada pela Steam também
 é coberta por teste automatizado.
+
+O [teste dos cinco lugares como convidado](evidence/preview10-guest-seat-matrix.json)
+usou a prévia 10 e uma janela do jogo original por execução. Max, Strong Bad, Heavy,
+Tycho e o lugar original enviaram dois cliques de call/check cada ao anfitrião
+auxiliar por TCP. Todos receberam a mão privada esperada no preflop, cinco cartas
+comunitárias e duas mãos reveladas no resultado. Na distribuição seguinte a visão
+do convidado ficou sem cartas até receber a nova mão. Nenhum erro de réplica foi
+observado. O anfitrião enviou estados de teste e não abriu uma janela do jogo.
 
 O contexto restrito inicialmente impediu abrir sockets; o teste TCP passou quando executado
 com permissão de rede/processo. Isso é uma restrição do ambiente de teste, não uma falha do mod.

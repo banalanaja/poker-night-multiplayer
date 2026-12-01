@@ -11,6 +11,7 @@ function M.install()
   local readSolo = PersistentData_Get
   local values = {
     ["Showed Tutorial"]=true, ["Save Valid"]=false, ["Unlocks - Chance of Unlock"]=0,
+    bFirstUnlockItemShown=true,
     stats_allInsTotalLifetime=0, stats_allInsWonLifetime=0, stats_currentBalance=0,
     stats_handsPlayedLifetime=0, stats_handsWonLifetime=0, stats_mostMoneyLostInOneHand=0,
     stats_numFlopsSeen=0, stats_numTournamentsPlayed=0, stats_numTournamentsWon=0,
@@ -41,6 +42,10 @@ function M.install()
   for _,name in ipairs({"SavePrefs","SaveGame","PersistentData_Save","CelebrityPoker_SaveGame","AchievementManager_Unlock"}) do
     if type(_G[name])=="function" then _G[name]=ignore end
   end
+  -- Keep solo item offers, unlocks and their popups out of the multiplayer tournament.
+  GameTable.UpdateUnlockChance=ignore
+  Game.UnlockSpecialItem=ignore
+
   -- The original debug output can include all players' hands.
   print=ignore
   Print=ignore

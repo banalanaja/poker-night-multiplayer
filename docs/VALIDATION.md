@@ -112,6 +112,13 @@ do convidado mostrou o resultado pela réplica TCP. Também conferimos com estad
 teste a indicação de eliminação de Max e Tycho e a remoção dos dois da mesa na próxima
 distribuição.
 
+Na preparação da 0.2.0-preview.9, duas mãos foram concluídas no motor original com
+quatro convidados auxiliares. A segunda terminou com duas eliminações e o pote zerado.
+Não vimos uma janela de recompensa na transição entre as mãos. O hash do log local
+`stats_log.txt` da Steam permaneceu igual durante as duas mãos. O teste Lua exercitou
+diretamente o bloqueio das ofertas, das tentativas de desbloqueio e das chamadas Lua
+de conquista. A verificação das conquistas no perfil Steam segue pendente.
+
 O contexto restrito inicialmente impediu abrir sockets; o teste TCP passou quando executado
 com permissão de rede/processo. Isso é uma restrição do ambiente de teste, não uma falha do mod.
 

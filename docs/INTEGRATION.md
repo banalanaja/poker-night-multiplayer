@@ -62,7 +62,8 @@ O anfitrião intercepta a avaliação dos lugares humanos; os demais continuam c
 O convidado suspende o torneio e aplica fichas, contribuições, cartas públicas e sua mão.
 Durante a distribuição, mãos de apenas uma carta não são projetadas para a rede.
 
-Persistência é sobreposta em memória; gravações, conquistas e debug que imprime cartas são
-suprimidos na sessão. A réplica completa, animações e uma mão em duas máquinas ainda exigem
+Na sessão, o progresso usa uma sobreposição em memória. Gravações, chamadas Lua de conquista,
+ofertas de itens do jogo solo e mensagens de debug com cartas são suprimidas. A réplica
+completa, animações e uma mão em duas máquinas ainda exigem
 validação. `runtimeHooksVerified=true` registra a prova da integração Lua, não assinaturas C.
 A DLL continua opcional, sem injetor ou hooks nativos ativos.

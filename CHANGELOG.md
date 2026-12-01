@@ -1,5 +1,9 @@
 # Mudanças por versão
 
+## 0.2.0-preview.9
+
+- A sessão multiplayer desativa ofertas de itens e janelas de recompensa do torneio solo.
+
 ## 0.2.0-preview.8
 
 - A réplica mostra a indicação nativa de eliminação e retira o personagem da mesa na próxima distribuição.

@@ -52,7 +52,7 @@ public sealed record PrivateHand(Guid SessionId, long HandId, long Sequence, Sea
 public sealed record PlayerAction([property: JsonRequired] Guid SessionId, [property: JsonRequired] long HandId,
     [property: JsonRequired] long TurnId, [property: JsonRequired] long Sequence,
     [property: JsonRequired] PokerAction Action, long Amount = 0);
-public static class BuildIdentity { public const string ModVersion = "0.2.0-preview.8"; }
+public static class BuildIdentity { public const string ModVersion = "0.2.0-preview.9"; }
 public sealed record Hello(int ProtocolVersion, string GameSha256, string Nickname,
     [property: JsonRequired] string ModVersion = BuildIdentity.ModVersion);
 public sealed record Welcome(Guid SessionId, Guid ConnectionId);

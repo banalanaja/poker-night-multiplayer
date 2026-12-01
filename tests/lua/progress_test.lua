@@ -3,7 +3,7 @@ local output = print
 local solo = {
   ["Active Felt Index"]=4, ["Unlocks - UI Current Deck"]=-1, ["Unlocks - UI Current Felt"]=28,
   ["Showed Tutorial"]=false, ["Save Valid"]=true, bTournamentStarted=true, ["Solo option"]=false,
-  stats_numTournamentsWon=12
+  ["Unlocks - Chance of Unlock"]=1, bFirstUnlockItemShown=false, stats_numTournamentsWon=12
 }
 local function unexpected() error("Multiplayer reached a solo side effect") end
 PersistentData_Get=function(key) return solo[key] end
@@ -14,6 +14,8 @@ SavePrefs=unexpected
 SaveGame=unexpected
 CelebrityPoker_SaveGame=unexpected
 AchievementManager_Unlock=unexpected
+GameTable={ UpdateUnlockChance=unexpected }
+Game={ UnlockSpecialItem=unexpected }
 print=unexpected
 Print=unexpected
 
@@ -43,6 +45,12 @@ assert(PersistentData_Get("Solo option")==true and solo["Solo option"]==false)
 PersistentData_Remove("Solo option", true)
 assert(PersistentData_Get("Solo option")==nil and solo["Solo option"]==false)
 output("PASS a fresh tournament uses an isolated progress overlay")
+
+assert(PersistentData_Get("Unlocks - Chance of Unlock")==0 and solo["Unlocks - Chance of Unlock"]==1)
+assert(PersistentData_Get("bFirstUnlockItemShown")==true and solo.bFirstUnlockItemShown==false)
+GameTable:UpdateUnlockChance(true, true)
+Game:UnlockSpecialItem("Heavy", true)
+output("PASS multiplayer skips solo item offers, progression and unlocks")
 
 PersistentData_Save(); SavePrefs(); SaveGame(); CelebrityPoker_SaveGame()
 AchievementManager_Unlock("test")

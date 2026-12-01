@@ -1,5 +1,9 @@
 # Mudanças por versão
 
+## 0.2.0-preview.13
+
+- Os diagnósticos guardam o resultado da última mão concluída até o início de uma nova sessão. Os dois jogadores podem comparar fichas, potes e lugares vencedores.
+
 ## 0.2.0-preview.12
 
 - O anfitrião escuta apenas no endereço escolhido pela interface. A lista é atualizada ao abrir e o aplicativo informa se o endereço deixou de estar disponível.

@@ -40,6 +40,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Encerramento forçado do auxiliar | O anfitrião encerrou a sessão ao expirar o sinal local e removeu os arquivos temporários com cartas. O convidado auxiliar limpou sua visão |
 | Conquistas Steam após vitória multiplayer | O lugar original foi campeão. A leitura de 20 conquistas na conta conectada mostrou estados e datas iguais antes e depois |
 | Mão pelo endereço selecionado | O jogo do anfitrião e um convidado TCP no WSL2 concluíram uma mão pela interface virtual do Windows |
+| Resultado público nos dois diagnósticos | O bridge local exportou o mesmo número de mão, pote, fichas, eliminações, ações e vencedores dos dois lados |
 | Mão completa entre duas máquinas | Pendente |
 | Testes Radmin/Tailscale em duas máquinas | Pendentes |
 
@@ -200,3 +201,7 @@ Os testes do ZIP inserem cartas, baralho, sementes, nomes e mensagens privadas a
 nos arquivos locais e verificam a ausência desses dados em todas as entradas exportadas.
 As evidências não certificam todos os personagens, eliminações ou isolamento completo
 da progressão. O modo espectador solo não pode autorizar cartas ocultas durante apostas.
+
+O campo `completedHand` da prévia 13 permite comparar o resultado público final do
+anfitrião e do convidado sem compartilhar cartas privadas. O teste correspondente
+confirma que uma nova sessão elimina o resultado anterior.

@@ -10,7 +10,7 @@ O aplicativo abre a pasta com o arquivo selecionado depois de salvar.
 
 | Arquivo | Conteúdo |
 |---|---|
-| `diagnostico.json` | Versão do mod/protocolo/Windows, arquitetura, hashes, presença dos arquivos do mod, porta, categoria da conexão, detecção de VPN, estado e estágio do runtime, números de mão/turno/sequência |
+| `diagnostico.json` | Versão do mod/protocolo/Windows, arquitetura, hashes, presença dos arquivos do mod, rede, estágio do runtime, números de mão/turno/sequência e resultado da última mão concluída |
 | `eventos.json` | Até 200 eventos: abertura, instalação, conexão, início/fim, falhas e códigos técnicos |
 | `LEIA-ME.txt` | Instruções para enviar e descrever o problema |
 
@@ -43,4 +43,9 @@ Os eventos persistem entre aberturas para preservar falhas anteriores. Arquivos 
 como `host-frame.json` podem conter cartas completas e **não devem ser enviados**.
 No encerramento normal da sessão, a ponte remove os arquivos internos com cartas e
 conserva apenas os números da mão, do turno e da sequência, a etapa e o lugar ativo
-para permitir a exportação depois que o jogo fecha.
+para permitir a exportação depois que o jogo fecha. O campo `completedHand` conserva
+o número da última mão concluída, a quantidade de cartas comunitárias, as fichas,
+eliminações e contagem de ações registradas por lugar, o campeão e os valores e
+vencedores dos potes. A contagem de ações vem do histórico recebido na sessão.
+O campo fica vazio até que o aplicativo receba um resultado, e a próxima sessão
+apaga o resultado anterior.

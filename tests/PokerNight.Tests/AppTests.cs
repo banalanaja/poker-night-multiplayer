@@ -66,6 +66,14 @@ static class AppTests
                 loaded = true, installed = true, sessionId = Guid.NewGuid(), role = "client",
                 snapshotError = true, stage = "native_game_start", error = "native_game_start_failed", lua = secret }));
             File.WriteAllText(Path.Combine(root, "save.bundle"), secret); File.WriteAllText(Path.Combine(root, "game.log"), secret);
+            File.WriteAllText(Path.Combine(root, "completed-hand.json"), JsonSerializer.Serialize(new
+            {
+                handId = 7, turnId = 11, communityCardCount = 3, pot = 0,
+                seats = new[] { "max", "strongBad", "heavy", "tycho", "player" }.Select(seat =>
+                    new { seat, chips = 10000, eliminated = false, recordedActions = 0 }),
+                awards = new[] { new { amount = 200, winners = new[] { "heavy" }, privateCards = secret } },
+                tournamentWinner = "heavy", privateCards = secret
+            }));
             var journal = new DiagnosticJournal(root); journal.Add("session_failed", new IOException(secret));
             journal.Add("install_failed", new InstallationException(secret, "compile_lua", 1));
             // Reloading only restores structured, sanitized events.
@@ -81,6 +89,8 @@ static class AppTests
             }
             using var report = JsonDocument.Parse(new StreamReader(zip.GetEntry("diagnostico.json")!.Open()).ReadToEnd());
             var runtime = report.RootElement.GetProperty("runtime");
+            if (report.RootElement.GetProperty("completedHand").ValueKind != JsonValueKind.Null)
+                throw new Exception("Unexpected fields in the retained result were exported.");
             if (report.RootElement.GetProperty("table").GetProperty("turnId").GetInt64() != 11 ||
                 !runtime.GetProperty("SnapshotError").GetBoolean() ||
                 runtime.GetProperty("stage").GetString() != "native_game_start" ||

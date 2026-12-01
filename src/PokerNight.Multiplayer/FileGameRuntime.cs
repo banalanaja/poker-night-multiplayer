@@ -22,6 +22,8 @@ public sealed class FileGameRuntime(string directory)
     private sealed record Heartbeat(Guid SessionId, string ExpiresAt);
     private const int HeartbeatLifetimeSeconds = 15;
     private readonly object viewGate = new();
+    private Guid resultSession;
+    private long resultHand;
     private long dispatchSequence;
     public string DirectoryPath { get; } = Path.GetFullPath(directory);
     public RuntimeConfiguration? Configuration => Read<RuntimeConfiguration>("session-config.json");
@@ -79,6 +81,7 @@ public sealed class FileGameRuntime(string directory)
         {
             ClearPrivateFrames();
             File.Delete(Path.Combine(DirectoryPath, "table-summary.json"));
+            File.Delete(Path.Combine(DirectoryPath, "completed-hand.json"));
             WriteHeartbeat(configuration.SessionId, DateTimeOffset.UtcNow);
         }
         Write("session-config.json", configuration);
@@ -122,10 +125,21 @@ public sealed class FileGameRuntime(string directory)
     {
         lock (viewGate)
         {
-            if (Configuration?.SessionId == view.Public.SessionId && !EndRequested(view.Public.SessionId))
-                Write("view.json", view);
+            if (Configuration?.SessionId != view.Public.SessionId || EndRequested(view.Public.SessionId)) return;
+            Write("view.json", view);
+            var table = view.Public;
+            if (table.Street == "complete" && (resultSession != table.SessionId || table.HandId > resultHand) &&
+                CompletedHandResult.FromTable(table) is { } result)
+            {
+                try { Write("completed-hand.json", result); }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return; }
+                resultSession = table.SessionId;
+                resultHand = table.HandId;
+            }
         }
     }
+    public CompletedHandResult? ReadCompletedHand() =>
+        Read<CompletedHandResult>("completed-hand.json") is { } result && result.IsValid() ? result : null;
 
     public void End(Guid sessionId)
     {

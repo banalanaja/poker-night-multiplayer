@@ -52,6 +52,10 @@ escolheram e se usavam Radmin, Tailscale ou LAN. O ZIP contém versão, hash do 
 eventos e erros estruturados, estágio da integração e números de mão/turno. Ele exclui
 cartas, baralho, sementes, saves, nomes, IPs, caminhos pessoais e logs brutos.
 
+Para registrar um teste bem-sucedido, exportem um ZIP em cada PC após o resultado
+e antes de iniciar outra sessão. O campo `completedHand` permite comparar fichas,
+eliminações e vencedores dos potes entre o anfitrião e o convidado.
+
 ## Encerrar ou remover
 
 Use **Encerrar sessão** e feche o jogo. Para remover, feche o jogo e clique em

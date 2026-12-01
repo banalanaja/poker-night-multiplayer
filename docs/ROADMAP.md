@@ -47,6 +47,7 @@
 - [x] Conferir [uma mão pelo IPv4 selecionado](evidence/preview12-wsl-network-hand.json) entre um anfitrião Windows e um convidado auxiliar no WSL2.
 - [ ] Validar duas máquinas por Radmin VPN e Tailscale.
 - [x] Verificar campos de cartas em mensagens TCP locais, lógicas da réplica e diagnóstico exportado.
+- [x] Comparar o resultado público final em diagnósticos do anfitrião e do convidado, sem exportar cartas privadas.
 - [ ] Revalidar a exclusão de cartas nos pacotes, na réplica e nos logs durante uma partida em dois PCs.
 - [ ] Publicar pacote de alpha somente após M1 e validação relevante de M2.
 

@@ -128,6 +128,7 @@ public static class DiagnosticBundle
     {
         var runtime = new FileGameRuntime(context.RuntimeDirectory);
         var status = runtime.Status;
+        var completedHand = runtime.ReadCompletedHand();
         object? safeStatus = status is null ? null : new { status.Loaded, status.Installed, status.ProgressIsolated,
             status.SnapshotError, status.Ended, role = status.Role is "host" or "client" ? status.Role : null,
             stage = status.Stage is "bindings" or "table" or "input" or "protect_progress" or "launch_hook" or "input_proxy" or "host_hooks" or "replica_hooks" or "runtime_loop" or "native_game_start" ? status.Stage : null,
@@ -139,13 +140,15 @@ public static class DiagnosticBundle
             executableHash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(input));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        var report = new { schemaVersion = 1, createdAtUtc = DateTimeOffset.UtcNow, version = context.Version,
+        var report = new { schemaVersion = 2, createdAtUtc = DateTimeOffset.UtcNow, version = context.Version,
             protocolVersion = WireCodec.Version, os = RuntimeInformation.OSDescription, architecture = RuntimeInformation.ProcessArchitecture.ToString(),
             executableHash, port = context.Port,
             addressCategory = context.AddressCategory is "loopback" or "tailscale" or "radmin" or "lan" or "other" ? context.AddressCategory : "unknown",
             role = context.Role is "host" or "client" ? context.Role : "none", runtime = safeStatus,
             network = NetworkSummary(), installation = ModFiles(context.GameDirectory, context.RuntimeDirectory),
-            table = TableSummary(context.RuntimeDirectory), privacy = new { cardsExcluded = true, savesExcluded = true, rawLogsExcluded = true } };
+            table = TableSummary(context.RuntimeDirectory),
+            completedHand = completedHand is null ? (JsonElement?)null : JsonSerializer.SerializeToElement(completedHand, WireCodec.Json),
+            privacy = new { cardsExcluded = true, savesExcluded = true, rawLogsExcluded = true } };
         // Build only a fixed allowlist; never zip the runtime folder or raw exception text.
         using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         using var zip = new ZipArchive(output, ZipArchiveMode.Create);
@@ -157,7 +160,7 @@ public static class DiagnosticBundle
         Json("diagnostico.json", report); Json("eventos.json", journal.Snapshot());
         using var readme = new StreamWriter(zip.CreateEntry("LEIA-ME.txt").Open());
         readme.Write("Envie este ZIP inteiro para quem vai investigar o problema.\n" +
-            "Inclui versão, erros estruturados, estado técnico e hash do executável.\n" +
+            "Inclui versão, erros estruturados, estado técnico, resultado da última mão e hash do executável.\n" +
             "Não inclui cartas, baralho, saves, nomes, IPs, caminhos pessoais ou logs brutos.\n" +
             "Informe também o que estava fazendo, em qual máquina ocorreu e se usa Radmin/Tailscale/LAN.\n");
     }

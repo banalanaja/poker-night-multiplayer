@@ -1,0 +1,11 @@
+{
+  "platform": "Windows x64",
+  "modVersion": "0.2.0-preview.13",
+  "hostAndGuestRuntimes": 2,
+  "sameCompletedHandResultOnBothDiagnostics": true,
+  "resultFields": ["handId", "turnId", "communityCardCount", "pot", "seats", "awards", "tournamentWinner"],
+  "privateCardAttemptExcluded": true,
+  "previousResultRemovedWhenNewSessionConfigured": true,
+  "cardValuesIncluded": false,
+  "twoPhysicalPcsValidated": false
+}

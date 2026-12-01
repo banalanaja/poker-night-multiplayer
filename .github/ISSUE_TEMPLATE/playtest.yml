@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: Versão do mod e build Steam
-      placeholder: 0.2.0-preview.12 / 25257439
+      placeholder: 0.2.0-preview.13 / 25257439
     validations:
       required: true
   - type: dropdown
@@ -31,4 +31,4 @@ body:
     id: diagnostics
     attributes:
       label: Diagnósticos exportados
-      description: Em caso de falha, anexe os ZIPs que o aplicativo exportou. Omita endereços de rede, cartas privadas, saves e arquivos do jogo.
+      description: Anexe os ZIPs dos dois PCs após o resultado ou após a falha. Omita endereços de rede, cartas privadas, saves e arquivos do jogo.

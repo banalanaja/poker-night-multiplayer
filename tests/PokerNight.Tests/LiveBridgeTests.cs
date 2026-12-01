@@ -1,8 +1,10 @@
 using System.Net;
 using System.Globalization;
+using System.IO.Compression;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using PokerNight.App;
 using PokerNight.Multiplayer;
 
 static class LiveBridgeTests
@@ -174,12 +176,33 @@ static class LiveBridgeTests
             catch (OperationCanceledException) when (!timeout.IsCancellationRequested) { }
             if (File.Exists(Path.Combine(hostPath, "host-frame.json")) || File.Exists(Path.Combine(hostPath, "view.json")) ||
                 File.Exists(viewFile)) throw new Exception("Private card frames remained after transport shutdown.");
+            string? previousResult = null;
             foreach (string directory in new[] { hostPath, guestPath })
             {
                 var summary = Read<JsonElement>(Path.Combine(directory, "table-summary.json")).GetProperty("public");
                 if (summary.GetProperty("turnId").GetInt64() != 4 || summary.EnumerateObject().Count() != 5)
                     throw new Exception("Session cleanup retained private data or lost table progress.");
+                string zipPath = Path.Combine(directory, "diagnostic.zip");
+                DiagnosticBundle.Export(zipPath, new(AppRelease.Version, directory, directory, 27841, "loopback",
+                    directory == hostPath ? "host" : "client"), new DiagnosticJournal());
+                using var zip = ZipFile.OpenRead(zipPath);
+                using var report = JsonDocument.Parse(zip.GetEntry("diagnostico.json")!.Open());
+                var result = report.RootElement.GetProperty("completedHand");
+                var resultText = result.GetRawText();
+                if (previousResult is not null && resultText != previousResult)
+                    throw new Exception("Host and guest exported different results for the same hand.");
+                previousResult = resultText;
+                var names = result.EnumerateObject().Select(property => property.Name).ToHashSet();
+                if (!names.SetEquals(["handId", "turnId", "communityCardCount", "pot", "seats", "awards", "tournamentWinner"]) ||
+                    result.GetProperty("handId").GetInt64() != 1 || result.GetProperty("turnId").GetInt64() != 3 ||
+                    result.GetProperty("tournamentWinner").GetString() != "heavy" ||
+                    result.GetProperty("awards").GetArrayLength() != 2 ||
+                    result.GetProperty("seats").EnumerateArray().Single(seat =>
+                        seat.GetProperty("seat").GetString() == "heavy").GetProperty("recordedActions").GetInt32() != 1)
+                    throw new Exception("Final result was lost or included fields outside the diagnostic allowlist.");
             }
+            guest.Configure(new(Guid.NewGuid(), "client", Seat.Heavy, new() { [Seat.Heavy] = true }));
+            if (guest.ReadCompletedHand() is not null) throw new Exception("The previous session result survived opening a new room.");
         }
         finally
         {

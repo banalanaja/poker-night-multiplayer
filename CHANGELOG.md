@@ -1,5 +1,9 @@
 # Mudanças por versão
 
+## 0.2.0-preview.10
+
+- A abertura do jogo respeita a pasta selecionada para a sessão multiplayer.
+
 ## 0.2.0-preview.9
 
 - A sessão multiplayer desativa ofertas de itens e janelas de recompensa do torneio solo.

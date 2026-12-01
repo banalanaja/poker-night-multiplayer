@@ -1,9 +1,40 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text.Json;
 using PokerNight.App;
+using PokerNight.Multiplayer;
 
 static class AppTests
 {
+    public static Task LaunchSelection()
+    {
+        string selected = Path.Combine(Path.GetTempPath(), "pnm-launch-copy " + Guid.NewGuid().ToString("N"));
+        string executable = Path.Combine(selected, "CelebrityPoker.exe");
+        Directory.CreateDirectory(selected);
+        try
+        {
+            byte[] supported = [1, 2, 3];
+            File.WriteAllBytes(executable, supported);
+            var profile = new GameBuildProfile(1, 3897800, "25257439", "test", "CelebrityPoker.exe",
+                Convert.ToHexString(SHA256.HashData(supported)), "x64", "5.2", 8, 8, true);
+            var fromSteam = GameLaunch.Prepare(profile, selected, selected + Path.DirectorySeparatorChar);
+            if (!fromSteam.UseShellExecute || fromSteam.FileName != "steam://run/3897800")
+                throw new Exception("The registered installation should open through Steam.");
+            foreach (string? registration in new[] { Path.Combine(selected, "other library"), null })
+            {
+                var copy = GameLaunch.Prepare(profile, selected, registration);
+                if (copy.UseShellExecute || copy.FileName != executable || copy.WorkingDirectory != selected ||
+                    copy.Environment["SteamAppId"] != "3897800" || copy.Environment["SteamGameId"] != "3897800")
+                    throw new Exception("The chosen copy should use its own executable and Steam app context.");
+            }
+            File.WriteAllBytes(executable, [7, 8, 9]);
+            try { GameLaunch.Prepare(profile, selected, selected); throw new Exception("Unexpected executable accepted."); }
+            catch (InvalidDataException) { }
+            return Task.CompletedTask;
+        }
+        finally { File.Delete(executable); Directory.Delete(selected); }
+    }
+
     public static Task Diagnostics()
     {
         string root = Path.Combine(Path.GetTempPath(), "pnm-diagnostics-" + Guid.NewGuid().ToString("N"));

@@ -5,7 +5,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Verificação | Resultado |
 |---|---|
 | Compilação .NET Release | Passou, sem avisos |
-| Testes de protocolo/autoridade/lobby/ponte/aplicativo | 14 passaram, incluindo cinco conexões TCP, resultado de torneio, diagnóstico sem dados privados e pacote adulterado |
+| Testes de protocolo/autoridade/lobby/ponte/aplicativo | 15 passaram, incluindo cinco conexões TCP, resultado de torneio, diagnóstico, pacote adulterado e seleção do executável |
 | Compilação DLL C++20 x64 | Passou |
 | CTest de filas, limites, concorrência e thread | Passou |
 | Adaptador Lua 5.2 com objetos de fronteira próprios | 13 casos, incluindo privacidade, troca de mão, eliminação, ações e saldo do pote durante o pagamento |
@@ -35,6 +35,7 @@ Ambiente inicial: Windows x64, .NET SDK 10.0.113, MSVC 19.44 e Windows SDK 10.0.
 | Final de torneio na 0.2.0-preview.8 | O motor confirmou um campeão e quatro eliminações. Uma réplica separada mostrou o campeão, os eliminados e o pote pago |
 | Instalação, remoção e reinstalação | Passaram; arquivo alterado recusado e originais preservados |
 | Atualização do ZIP público no Windows | Prévia 8 instalada e atualizada para a prévia 9. A integração carregou no jogo. A remoção preservou 21 arquivos originais |
+| Abertura automática da pasta selecionada | A prévia 10 abriu a cópia selecionada pelo aplicativo. O botão de abertura manteve o mesmo processo |
 | Mão completa entre duas máquinas | Pendente |
 | Testes Radmin/Tailscale em duas máquinas | Pendentes |
 
@@ -127,6 +128,13 @@ prévia 9. Com a Steam aberta, o executável da cópia foi iniciado diretamente 
 a integração como anfitrião de uma sala local com um convidado auxiliar TCP. A remoção
 pela interface apagou somente os dois arquivos do mod e o manifesto. Os hashes e as
 datas de modificação dos 21 arquivos originais foram conferidos após cada etapa.
+
+O [teste de abertura da prévia 10](evidence/preview10-selected-game-launch.json) usou
+uma cópia compatível fora da biblioteca Steam. A abertura automática começou quando
+um convidado auxiliar entrou na sala do aplicativo. O processo veio da pasta
+selecionada e carregou a integração da sessão. Clicar em **Abrir jogo** novamente
+manteve a mesma instância. A seleção da instalação registrada pela Steam também
+é coberta por teste automatizado.
 
 O contexto restrito inicialmente impediu abrir sockets; o teste TCP passou quando executado
 com permissão de rede/processo. Isso é uma restrição do ambiente de teste, não uma falha do mod.

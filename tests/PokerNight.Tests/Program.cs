@@ -148,6 +148,7 @@ await Test("TCP game bridge routes private views and actions between isolated ru
 await Test("five TCP peers receive private hands and disconnected seats become bots", FivePeerTests.Run);
 await Test("diagnostic ZIP preserves troubleshooting context without private data", AppTests.Diagnostics);
 await Test("installer rejects tampered downloads and zip traversal", AppTests.PackageSafety);
+await Test("game launch uses the selected verified installation", AppTests.LaunchSelection);
 Console.WriteLine($"{passed} passed; {failed} failed. These are protocol tests, not a playable game validation.");
 return failed == 0 ? 0 : 1;
 

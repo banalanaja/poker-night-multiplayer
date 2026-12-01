@@ -1,0 +1,16 @@
+{
+  "platform": "Windows x64",
+  "steamBuild": "25257439",
+  "modVersion": "0.2.0-preview.10",
+  "selectedInstallation": "compatible temporary copy outside the Steam library",
+  "steamClientRunning": true,
+  "usedDesktopLobby": true,
+  "headlessTcpGuests": 1,
+  "usedAutoOpen": true,
+  "verifiedSelectedExecutable": true,
+  "manualButtonKeptSameProcess": true,
+  "multiplayerIntegrationLoaded": true,
+  "progressGuardReportedActive": true,
+  "snapshotErrorReported": false,
+  "gameInstances": 1
+}

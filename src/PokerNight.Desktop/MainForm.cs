@@ -38,7 +38,7 @@ internal sealed class MainForm : Form
     private GameTransport? server;
     private GameClient? client;
     private FileGameRuntime? runtime;
-    private bool busy, closing, allowClose, openedGame, readyLogged, failedLogged;
+    private bool busy, closing, allowClose, launchAttempted, readyLogged, failedLogged;
     private string lastGame = "", lastAddressCategory = "unknown", lastRole = "none";
     private int lastPort = 27841;
     private sealed record SeatOption(Seat Value, string Label) { public override string ToString() => Label; }
@@ -79,7 +79,7 @@ internal sealed class MainForm : Form
         seats.Columns.Add("Personagem", 200); seats.Columns.Add("Jogador", 360); seats.Columns.Add("Estado", 230);
         root.Controls.Add(seats); root.Controls.Add(Row(export));
         root.Controls.Add(TextLabel("Se algo falhar: exporte o ZIP de diagnóstico e envie para quem vai investigar. Nenhuma carta, save ou arquivo do jogo entra no ZIP.", 48));
-        game.Text = GameDiscovery.Find(); LoadSettings();
+        game.Text = GameDiscovery.Find(setup.Profile.AppId); LoadSettings();
         status.Text = setup.IsInstalled(game.Text) ? "Mod instalado. Escolha Criar sala ou Entrar na sala." : "Selecione a pasta do jogo e clique em Instalar / atualizar mod.";
         browse.Click += (_, _) => { using var dialog = new FolderBrowserDialog { Description = "Selecione a pasta que contém CelebrityPoker.exe", SelectedPath = game.Text }; if (dialog.ShowDialog(this) == DialogResult.OK) game.Text = dialog.SelectedPath; };
         install.Click += async (_, _) => await Install(false); uninstall.Click += async (_, _) => await Install(true);
@@ -129,7 +129,7 @@ internal sealed class MainForm : Form
             bool hosting = host.Checked; Seat seat = ((SeatOption)character.SelectedItem!).Value; int humans = (int)people.Value;
             string digest = setup.Profile.Verify(folder); runtime = new(setup.RuntimeDirectory(folder));
             lastGame = folder; lastPort = tcpPort; lastAddressCategory = GameDiscovery.Category(ipText); lastRole = hosting ? "host" : "client";
-            lifetime = new(); var tokenSource = lifetime; openedGame = readyLogged = failedLogged = false;
+            lifetime = new(); var tokenSource = lifetime; launchAttempted = readyLogged = failedLogged = false;
             journal.Add("session_start"); SaveSettings(); UpdateButtons(); status.Text = hosting ? "Sala aberta. Aguardando seu amigo ficar pronto…" : "Conectando ao anfitrião…";
             session = Task.Run(async () =>
             {
@@ -172,7 +172,7 @@ internal sealed class MainForm : Form
             if (lobby.Started)
             {
                 if (!readyLogged) { readyLogged = true; journal.Add("lobby_ready"); status.Text = "Todos prontos. No jogo: Clique para começar → Play Game."; }
-                if (autoOpen.Checked && !openedGame) OpenGame();
+                if (autoOpen.Checked && !launchAttempted) OpenGame();
             }
         }
         var state = runtime?.Status;
@@ -190,8 +190,38 @@ internal sealed class MainForm : Form
     }
     private void OpenGame()
     {
-        try { openedGame = true; Process.Start(new ProcessStartInfo("steam://run/3897800") { UseShellExecute = true }); journal.Add("game_open"); status.Text = "No jogo: Clique para começar → Play Game. Mantenha este aplicativo aberto."; }
-        catch (Exception e) { journal.Add("game_open_failed", e); status.Text = "Não foi possível abrir pela Steam. Abra o jogo pela sua biblioteca."; }
+        launchAttempted = true;
+        try
+        {
+            if (lastGame.Length == 0) return;
+            if (!GameRunning(lastGame))
+            {
+                var profile = setup.Profile;
+                var start = GameLaunch.Prepare(profile, lastGame, GameDiscovery.FindRegistered(profile.AppId));
+                if (!start.UseShellExecute && !SteamRunning())
+                {
+                    journal.Add("game_open_failed");
+                    status.Text = "Abra a Steam e clique em Abrir jogo novamente.";
+                    return;
+                }
+                using var launched = Process.Start(start);
+                journal.Add("game_open");
+            }
+            status.Text = "No jogo: Clique para começar → Play Game. Mantenha este aplicativo aberto.";
+        }
+        catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            journal.Add("game_open_failed", e);
+            status.Text = "Não foi possível abrir o jogo selecionado. Confira a pasta e clique em Abrir jogo novamente.";
+        }
+    }
+    private static bool SteamRunning()
+    {
+        using var current = Process.GetCurrentProcess();
+        int sessionId = current.SessionId;
+        var processes = Process.GetProcessesByName("steam");
+        try { return processes.Any(process => process.SessionId == sessionId); }
+        finally { foreach (var process in processes) process.Dispose(); }
     }
     private void Export()
     {

@@ -8,7 +8,7 @@ distintos ainda aguarda validação. Use a mesma versão do mod nos dois computa
 1. Cada pessoa precisa ter o jogo na Steam, na build suportada.
 2. Baixe o ZIP Windows da versão de teste e extraia a pasta inteira, preferencialmente
    fora da pasta do jogo. Abra `PokerNightMultiplayer.exe`.
-3. A pasta do jogo é detectada automaticamente; se necessário, use **Escolher pasta**.
+3. A pasta do jogo é detectada automaticamente. Se necessário, use **Escolher pasta**.
 4. Com o jogo fechado, clique em **Instalar / atualizar mod** e aguarde.
 
 O aplicativo não exige SDK, terminal, Visual Studio nem instalação separada do .NET.
@@ -22,8 +22,9 @@ Não envie os pacotes gerados ou os arquivos do jogo ao seu amigo.
 2. O anfitrião escolhe **Criar sala**, seu nome, personagem, IP da VPN e total de pessoas.
 3. Clique em **Criar sala** e em **Copiar endereço**; envie o endereço ao amigo.
 4. O amigo escolhe **Entrar na sala**, cola o endereço e escolhe outro personagem.
-5. O amigo clica em **Entrar e ficar pronto**. Quando todos estiverem prontos, o jogo
-   abre pela Steam. No jogo: **Clique para começar → Play Game**.
+5. O amigo clica em **Entrar e ficar pronto**. Quando todos estiverem prontos, o aplicativo
+   abre o jogo na pasta selecionada. Deixe a Steam aberta se estiver usando uma cópia
+   compatível fora da biblioteca. No jogo, escolha **Clique para começar → Play Game**.
 
 Mantenham o aplicativo aberto. Lugares restantes usam bots. A porta padrão é TCP 27841;
 se o Windows pedir acesso à rede, permitam o aplicativo na rede usada pela VPN/LAN.

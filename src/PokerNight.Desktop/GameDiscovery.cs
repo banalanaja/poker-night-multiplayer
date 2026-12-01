@@ -9,7 +9,11 @@ internal static partial class GameDiscovery
 {
     [GeneratedRegex("\"path\"\\s+\"([^\"]+)\"")]
     private static partial Regex Libraries();
-    public static string Find()
+
+    [GeneratedRegex("^\\s*\"installdir\"[ \\t]+\"([^\"\\r\\n]+)\"", RegexOptions.Multiline)]
+    private static partial Regex InstallDirectory();
+
+    private static IEnumerable<string> SteamRoots()
     {
         var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         using var key = Registry.CurrentUser.OpenSubKey(@"Software\Valve\Steam");
@@ -22,7 +26,35 @@ internal static partial class GameDiscovery
                 if (File.Exists(vdf)) foreach (Match match in Libraries().Matches(File.ReadAllText(vdf))) roots.Add(match.Groups[1].Value.Replace(@"\\", @"\"));
             }
             catch (IOException) { }
-        return roots.Select(root => Path.GetFullPath(Path.Combine(root, "steamapps", "common", "Poker Night at the Inventory Remastered")))
+        return roots;
+    }
+
+    public static string? FindRegistered(int appId)
+    {
+        var registered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (string root in SteamRoots())
+        {
+            string steamApps = Path.Combine(root, "steamapps");
+            string manifest = Path.Combine(steamApps, $"appmanifest_{appId}.acf");
+            if (!File.Exists(manifest)) continue;
+            try
+            {
+                var match = InstallDirectory().Match(File.ReadAllText(manifest));
+                if (!match.Success) continue;
+                string name = match.Groups[1].Value;
+                if (name is "." or ".." || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) continue;
+                string location = Path.GetFullPath(Path.Combine(steamApps, "common", name));
+                if (File.Exists(Path.Combine(location, "CelebrityPoker.exe"))) registered.Add(location);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        return registered.Count == 1 ? registered.Single() : null;
+    }
+
+    public static string Find(int appId)
+    {
+        return FindRegistered(appId) ??
+            SteamRoots().Select(root => Path.GetFullPath(Path.Combine(root, "steamapps", "common", "Poker Night at the Inventory Remastered")))
             .FirstOrDefault(path => File.Exists(Path.Combine(path, "CelebrityPoker.exe"))) ?? "";
     }
     public static string[] Addresses()

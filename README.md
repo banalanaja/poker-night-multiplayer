@@ -17,7 +17,7 @@ A réplica e o HUD estão em validação. Uma mão entre duas máquinas ainda pr
 Baixe o [pacote Windows de testes](https://github.com/banalanaja/poker-night-multiplayer/releases/tag/v0.2.0-preview.13),
 extraia e abra `PokerNightMultiplayer.exe`. O aplicativo detecta o jogo, instala os scripts,
 cria/entra na sala e abre a Steam. Não é necessário instalar .NET ou ferramentas de desenvolvimento.
-Veja o [guia para jogar com um amigo](docs/JOGAR.md).
+Veja o [tutorial completo de uso](TUTORIAL.md) ou o [guia para jogar com um amigo](docs/JOGAR.md).
 
 Se houver erro, cada participante clica em **Exportar diagnóstico** e envia o ZIP inteiro.
 Ele inclui contexto técnico e erros estruturados, sem cartas, baralho, saves, IPs, nomes ou

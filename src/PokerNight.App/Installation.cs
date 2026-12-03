@@ -37,6 +37,7 @@ public sealed record InstallationCheck(InstallationState State, string Message)
 
 public sealed class Installation(string assets, string dataDirectory)
 {
+    private static readonly string[] ModFiles = ["CP_pc_Project_PokerNightMultiplayer.ttarch2", "_resdesc_50_Project_PokerNightMultiplayer.lua"];
     public const string ToolUrl = "https://github.com/HeitorSpectre/TTG-Tools/releases/download/v.1.16.1/TTG.Tools.1.16.1.zip";
     public const string ToolHash = "535E26200666CD584E33C2E262CCA478183C578439EDA3E0AB39A4D8281F4614";
     public string DataDirectory { get; } = Path.GetFullPath(dataDirectory);
@@ -59,7 +60,7 @@ public sealed class Installation(string assets, string dataDirectory)
             string selectedGame = Path.TrimEndingDirectorySeparator(Path.GetFullPath(game));
             if (!string.Equals(manifest.RootElement.GetProperty("gameDirectory").GetString(), selectedGame, StringComparison.OrdinalIgnoreCase)) return new(InstallationState.WrongGamePath, "O manifesto pertence a outra pasta do jogo. Escolha a pasta correta e atualize o mod.");
             if (!string.Equals(manifest.RootElement.GetProperty("gameSha256").GetString(), Profile.Sha256, StringComparison.OrdinalIgnoreCase)) return new(InstallationState.WrongGameHash, "O manifesto foi criado para outra build do jogo. Verifique a instalação Steam.");
-            string[] expected = ["CP_pc_Project_PokerNightMultiplayer.ttarch2", "_resdesc_50_Project_PokerNightMultiplayer.lua"];
+            string[] expected = ModFiles;
             var files = manifest.RootElement.GetProperty("files").EnumerateArray().ToArray();
             if (files.Length != expected.Length || expected.Any(name => files.Count(x => x.GetProperty("name").GetString() == name) != 1)) return new(InstallationState.InvalidManifest, "O manifesto não descreve exatamente os arquivos do mod.");
             foreach (string name in expected)
@@ -77,6 +78,35 @@ public sealed class Installation(string assets, string dataDirectory)
     }
     public bool IsInstalled(string game) => CheckInstallation(game).IsInstalled;
     private static string Hash(string path) { using var stream = File.OpenRead(path); return Convert.ToHexString(SHA256.HashData(stream)); }
+
+    private void QuarantinePreviousVersion(string game, string manifestPath)
+    {
+        try
+        {
+            using var manifest = JsonDocument.Parse(File.ReadAllText(manifestPath));
+            string selectedGame = Path.TrimEndingDirectorySeparator(Path.GetFullPath(game));
+            if (!manifest.RootElement.TryGetProperty("gameDirectory", out var directory) ||
+                !string.Equals(directory.GetString(), selectedGame, StringComparison.OrdinalIgnoreCase) ||
+                manifest.RootElement.TryGetProperty("modVersion", out var version) && version.GetString() == AppRelease.Version)
+                return;
+            var files = manifest.RootElement.TryGetProperty("files", out var entries) && entries.ValueKind == JsonValueKind.Array
+                ? entries.EnumerateArray().ToArray() : [];
+            if (files.Length != ModFiles.Length || ModFiles.Any(name => files.Count(x => x.TryGetProperty("name", out var value) && value.GetString() == name) != 1))
+                return;
+            string recovery = Path.Combine(RuntimeDirectory(game), "recovery-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture));
+            Directory.CreateDirectory(recovery);
+            foreach (string name in ModFiles)
+            {
+                string target = Path.Combine(game, "Archives", name);
+                if (File.Exists(target)) File.Move(target, Path.Combine(recovery, name));
+            }
+            File.Move(manifestPath, Path.Combine(recovery, "install-manifest.json"));
+        }
+        catch (Exception e) when (e is JsonException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            throw new IOException("Não foi possível guardar a instalação anterior para atualização segura.", e);
+        }
+    }
 
     public static void ExtractVerifiedTool(string archive, string destination)
     {
@@ -136,6 +166,7 @@ public sealed class Installation(string assets, string dataDirectory)
         Profile.Verify(game);
         string runtime = RuntimeDirectory(game); Directory.CreateDirectory(runtime);
         string manifest = Path.Combine(runtime, "install-manifest.json");
+        if (!uninstall && File.Exists(manifest)) QuarantinePreviousVersion(game, manifest);
         string tools = uninstall ? DataDirectory : await Tools(progress, token);
         progress.Report(uninstall ? "Removendo somente os arquivos do mod…" : "Preparando os scripts a partir da sua instalação…");
         var start = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true,

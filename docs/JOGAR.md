@@ -41,6 +41,14 @@ podem consultar a mesa antes de fechar o jogo e encerrar a sala no aplicativo.
 
 ## Se algo falhar
 
+Se a tela disser que é preciso instalar o mod mesmo depois de uma instalação anterior,
+isso significa que a validação encontrou um manifesto antigo, uma pasta diferente ou um
+dos dois arquivos do mod com hash diferente. A mensagem aparece antes da conexão com a sala.
+Clique em **Instalar / atualizar mod** e leia o resultado exibido. Se aparecer que há uma
+instalação anterior ou arquivo alterado, não force a substituição. Feche o jogo, exporte o
+diagnóstico e anexe o ZIP ao relato de teste. O instalador preserva os arquivos quando não
+consegue provar que eles pertencem à instalação registrada.
+
 Se o aplicativo for interrompido, o jogo encerra a sessão local após cerca de 15
 segundos. Feche o jogo antes de criar outra sala ou de voltar ao modo solo.
 

@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using PokerNight.App;
 using PokerNight.Multiplayer;
 
@@ -20,6 +21,46 @@ static class AppTests
             catch (ArgumentException) { }
         }
         return Task.CompletedTask;
+    }
+
+    public static Task InstallationValidation()
+    {
+        string root = Path.Combine(Path.GetTempPath(), "pnm-install-check-" + Guid.NewGuid().ToString("N"));
+        string assets = Path.Combine(root, "assets");
+        string game = Path.Combine(root, "game");
+        string runtime = Path.Combine(root, "data");
+        Directory.CreateDirectory(Path.Combine(assets, "profiles"));
+        Directory.CreateDirectory(Path.Combine(game, "Archives"));
+        try
+        {
+            byte[] executable = [1, 2, 3];
+            string executableHash = Convert.ToHexString(SHA256.HashData(executable));
+            File.WriteAllBytes(Path.Combine(game, "CelebrityPoker.exe"), executable);
+            File.WriteAllText(Path.Combine(assets, "profiles", "steam-25257439.json"), JsonSerializer.Serialize(new GameBuildProfile(
+                1, 3897800, "25257439", "test", "CelebrityPoker.exe", executableHash, "x64", "5.2", 8, 8, true), WireCodec.Json));
+            var archive = Path.Combine(game, "Archives", "CP_pc_Project_PokerNightMultiplayer.ttarch2");
+            var descriptor = Path.Combine(game, "Archives", "_resdesc_50_Project_PokerNightMultiplayer.lua");
+            File.WriteAllBytes(archive, [4, 5, 6]); File.WriteAllBytes(descriptor, [7, 8, 9]);
+            var install = new Installation(assets, runtime);
+            string manifestDirectory = install.RuntimeDirectory(game); Directory.CreateDirectory(manifestDirectory);
+            var files = new[] { new { name = Path.GetFileName(archive), sha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(archive))) },
+                new { name = Path.GetFileName(descriptor), sha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(descriptor))) } };
+            File.WriteAllText(Path.Combine(manifestDirectory, "install-manifest.json"), JsonSerializer.Serialize(new
+            {
+                schemaVersion = 1, modVersion = AppRelease.Version, gameDirectory = Path.GetFullPath(game),
+                gameSha256 = executableHash, files
+            }, WireCodec.Json));
+            if (install.CheckInstallation(game).State != InstallationState.Installed) throw new Exception("Valid installation rejected");
+            var manifestPath = Path.Combine(manifestDirectory, "install-manifest.json");
+            var manifest = JsonNode.Parse(File.ReadAllText(manifestPath))!.AsObject();
+            manifest.Remove("modVersion"); File.WriteAllText(manifestPath, manifest.ToJsonString());
+            if (install.CheckInstallation(game).State != InstallationState.WrongVersion) throw new Exception("Missing version was not reported");
+            manifest["modVersion"] = AppRelease.Version; File.WriteAllText(manifestPath, manifest.ToJsonString());
+            File.WriteAllBytes(archive, [10, 11, 12]);
+            if (install.CheckInstallation(game).State != InstallationState.HashMismatch) throw new Exception("Changed mod file was not reported");
+            return Task.CompletedTask;
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
 
     public static Task LaunchSelection()

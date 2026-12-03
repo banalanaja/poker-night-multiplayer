@@ -1,5 +1,10 @@
 # Mudanças por versão
+## 0.2.0-preview.14
 
+- Remove a cópia automática de manifesto legado a partir de `mod-project\.local`.
+- Mostra a causa específica quando a instalação está ausente, desatualizada ou com hash divergente.
+- Revalida a instalação ao trocar a pasta e impede a entrada na sala enquanto a instalação é inválida.
+- Adiciona testes para manifesto antigo e arquivo do mod alterado.
 ## 0.2.0-preview.13
 
 - Os diagnósticos guardam o resultado da última mão concluída até o início de uma nova sessão. Os dois jogadores podem comparar fichas, potes e lugares vencedores.

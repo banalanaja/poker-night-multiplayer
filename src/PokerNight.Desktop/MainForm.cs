@@ -39,6 +39,7 @@ internal sealed class MainForm : Form
     private GameClient? client;
     private FileGameRuntime? runtime;
     private bool busy, closing, allowClose, launchAttempted, readyLogged, failedLogged;
+    private bool installationValid;
     private string lastGame = "", lastAddressCategory = "unknown", lastRole = "none";
     private int lastPort = 27841;
     private sealed record SeatOption(Seat Value, string Label) { public override string ToString() => Label; }
@@ -80,9 +81,9 @@ internal sealed class MainForm : Form
         seats.Columns.Add("Personagem", 200); seats.Columns.Add("Jogador", 360); seats.Columns.Add("Estado", 230);
         root.Controls.Add(seats); root.Controls.Add(Row(export));
         root.Controls.Add(TextLabel("Se algo falhar: exporte o ZIP de diagnóstico e envie para quem vai investigar. Nenhuma carta, save ou arquivo do jogo entra no ZIP.", 48));
-        game.Text = GameDiscovery.Find(setup.Profile.AppId); LoadSettings();
-        status.Text = setup.IsInstalled(game.Text) ? "Mod instalado. Escolha Criar sala ou Entrar na sala." : "Selecione a pasta do jogo e clique em Instalar / atualizar mod.";
-        browse.Click += (_, _) => { using var dialog = new FolderBrowserDialog { Description = "Selecione a pasta que contém CelebrityPoker.exe", SelectedPath = game.Text }; if (dialog.ShowDialog(this) == DialogResult.OK) game.Text = dialog.SelectedPath; };
+        game.Text = GameDiscovery.Find(setup.Profile.AppId); LoadSettings(); RefreshInstallationStatus();
+        browse.Click += (_, _) => { using var dialog = new FolderBrowserDialog { Description = "Selecione a pasta que contém CelebrityPoker.exe", SelectedPath = game.Text }; if (dialog.ShowDialog(this) == DialogResult.OK) { game.Text = dialog.SelectedPath; RefreshInstallationStatus(); } };
+        game.Leave += (_, _) => RefreshInstallationStatus();
         install.Click += async (_, _) => await Install(false); uninstall.Click += async (_, _) => await Install(true);
         start.Click += async (_, _) => await StartSession(); stop.Click += async (_, _) => await StopSession();
         open.Click += (_, _) => OpenGame(); export.Click += (_, _) => Export();
@@ -121,9 +122,25 @@ internal sealed class MainForm : Form
     {
         bool running = lifetime is not null;
         foreach (Control c in new Control[] { game, nickname, character, address, port, host, guest, browse, install, uninstall, start }) c.Enabled = !busy && !running;
+        start.Enabled = !busy && !running && installationValid;
         people.Enabled = !busy && !running && host.Checked; copy.Enabled = host.Checked;
         stop.Enabled = running; open.Enabled = running && (server?.Snapshot.Started == true || client?.Lobby?.Started == true);
         export.Enabled = !busy;
+    }
+    private void RefreshInstallationStatus(string? message = null)
+    {
+        try
+        {
+            var check = setup.CheckInstallation(game.Text.Trim());
+            installationValid = check.IsInstalled;
+            status.Text = message ?? check.Message;
+        }
+        catch (Exception e) when (e is ArgumentException or IOException)
+        {
+            installationValid = false;
+            status.Text = message ?? "Selecione a pasta do jogo e clique em Instalar / atualizar mod.";
+        }
+        UpdateButtons();
     }
     private async Task Install(bool remove)
     {
@@ -132,10 +149,10 @@ internal sealed class MainForm : Form
         {
             await setup.Install(game.Text.Trim(), remove, new Progress<string>(value => status.Text = value), CancellationToken.None);
             journal.Add(remove ? "uninstall_ok" : "install_ok");
-            status.Text = remove ? "Mod removido. O jogo original foi preservado." : "Instalado. Escolha Criar sala ou Entrar na sala.";
+            RefreshInstallationStatus(remove ? "Mod removido. O jogo original foi preservado." : null);
             SaveSettings();
         }
-        catch (Exception e) { journal.Add(remove ? "uninstall_failed" : "install_failed", e); status.Text = Friendly(e); }
+        catch (Exception e) { journal.Add(remove ? "uninstall_failed" : "install_failed", e); status.Text = Friendly(e); RefreshInstallationStatus(status.Text); }
         finally { busy = false; UpdateButtons(); }
     }
     private async Task StartSession()
@@ -143,7 +160,8 @@ internal sealed class MainForm : Form
         try
         {
             string folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(game.Text.Trim()));
-            if (!setup.IsInstalled(folder)) { status.Text = "Clique em Instalar / atualizar mod antes de abrir a sala."; return; }
+            var installation = setup.CheckInstallation(folder);
+            if (!installation.IsInstalled) { installationValid = false; status.Text = installation.Message; UpdateButtons(); return; }
             if (GameRunning(folder)) { status.Text = "Feche o jogo antes de abrir a sala. Ele será aberto com a sessão configurada."; return; }
             string name = nickname.Text.Trim(); if (name.Length is < 1 or > 24 || name.Any(char.IsControl)) throw new ArgumentException("Preencha seu nome (até 24 caracteres).");
             var endpoint = RoomEndpoint.Parse(address.Text, (int)port.Value);

@@ -15,7 +15,7 @@ O pacote não inclui o jogo, arquivos originais, saves ou scripts extraídos. Ca
 
 ## 1. Baixar e instalar
 
-1. Baixe o [pacote Windows da versão de testes](https://github.com/banalanaja/poker-night-multiplayer/releases/tag/v0.2.0-preview.13).
+1. Baixe o [pacote Windows da versão de testes](https://github.com/banalanaja/poker-night-multiplayer/releases/tag/v0.2.0-preview.14).
 2. Extraia o ZIP inteiro em uma pasta fora do diretório do jogo.
 3. Abra `PokerNightMultiplayer.exe`.
 4. Confira a pasta detectada do jogo. Use **Escolher pasta** se ela estiver incorreta.
@@ -69,6 +69,14 @@ O anfitrião controla o avanço da mesa e os convidados recebem a própria visã
 Quando houver potes paralelos, **P1** identifica o pote principal e **P2** em diante identificam os potes paralelos. Os mesmos identificadores aparecem junto aos vencedores. Quando restar um jogador, a mesa marca o campeão e mantém o resultado visível até o encerramento da sessão.
 
 ## 6. Registrar um resultado ou erro
+
+Se a tela disser **Clique em Instalar / atualizar mod antes de abrir a sala**, a validação
+local encontrou um problema na instalação. Isso pode acontecer quando o manifesto pertence a
+uma versão anterior, quando a pasta escolhida mudou ou quando um arquivo do mod foi alterado.
+Clique em **Instalar / atualizar mod** e siga a mensagem exibida. Se o instalador disser que
+há uma instalação anterior ou um arquivo alterado, feche o jogo, não force a substituição e
+exporte o diagnóstico. O instalador preserva os arquivos enquanto a propriedade deles não
+estiver comprovada.
 
 Depois de uma mão concluída, cada participante deve clicar em **Exportar diagnóstico** antes de iniciar outra sessão. Compare os ZIPs do anfitrião e do convidado quando estiver validando uma partida.
 

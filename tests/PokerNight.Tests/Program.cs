@@ -150,6 +150,7 @@ await Test("diagnostic ZIP preserves troubleshooting context without private dat
 await Test("installer rejects tampered downloads and zip traversal", AppTests.PackageSafety);
 await Test("game launch uses the selected verified installation", AppTests.LaunchSelection);
 await Test("IPv4 room addresses and copied ports are validated consistently", AppTests.RoomAddress);
+await Test("installation validation reports stale manifests and changed mod files", AppTests.InstallationValidation);
 Console.WriteLine($"{passed} passed; {failed} failed. These are protocol tests, not a playable game validation.");
 return failed == 0 ? 0 : 1;
 

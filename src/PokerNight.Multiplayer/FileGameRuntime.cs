@@ -121,21 +121,23 @@ public sealed class FileGameRuntime(string directory)
         Write("command.json", command);
         return command;
     }
-    public void Show(ClientView view)
+    internal void CancelAction(RuntimeAction command) => Write("command-cancel.json", command);
+    public bool Show(ClientView view)
     {
         lock (viewGate)
         {
-            if (Configuration?.SessionId != view.Public.SessionId || EndRequested(view.Public.SessionId)) return;
+            if (Configuration?.SessionId != view.Public.SessionId || EndRequested(view.Public.SessionId)) return false;
             Write("view.json", view);
             var table = view.Public;
             if (table.Street == "complete" && (resultSession != table.SessionId || table.HandId > resultHand) &&
                 CompletedHandResult.FromTable(table) is { } result)
             {
                 try { Write("completed-hand.json", result); }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return; }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return false; }
                 resultSession = table.SessionId;
                 resultHand = table.HandId;
             }
+            return true;
         }
     }
     public CompletedHandResult? ReadCompletedHand() =>
@@ -169,7 +171,7 @@ public sealed class FileGameRuntime(string directory)
     private void ClearPrivateFrames()
     {
         if (!Directory.Exists(DirectoryPath)) return;
-        foreach (string name in new[] { "host-frame.json", "view.json" })
+        foreach (string name in new[] { "host-frame.json", "view.json", "command-cancel.json" })
         {
             foreach (string path in Directory.EnumerateFiles(DirectoryPath, name + ".*.tmp"))
                 ReplaceWhenClosed(() => File.Delete(path), name);

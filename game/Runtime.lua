@@ -20,7 +20,20 @@ local function write(name,value)
   local file=io.open(temporary,"wb");if not file then return false end
   local written=file:write(json.encode(value));local closed=file:close()
   if not written or not closed then os.remove(temporary);return false end
-  os.remove(path(name));local ok=os.rename(temporary,path(name));return ok~=nil
+  local target=path(name)
+  local backup=target .. ".bak"
+  for _=1,20 do
+    os.remove(backup)
+    local moved=os.rename(target,backup)
+    if os.rename(temporary,target) then
+      os.remove(backup)
+      return true
+    end
+    if moved then os.rename(backup,target) end
+    if WaitForNextFrame then WaitForNextFrame() end
+  end
+  os.remove(temporary)
+  return false
 end
 local function read(name)
   local file=io.open(path(name),"rb");if not file then return nil end
@@ -33,6 +46,28 @@ if type(config)~="table" or type(config.sessionId)~="string" then return end
 config.directory=installation.directory
 local function endRequested()
   return not session.isActive(config.sessionId,read)
+end
+local function boundedError(value)
+  local text=tostring(value or "unknown")
+  return #text>240 and text:sub(1,240) or text
+end
+local function reportStageError(stage,detail)
+  local text=boundedError(detail)
+  runtime.snapshotFailed=true
+  runtime.errorStage=stage
+  runtime.errorDetail=text
+  if runtime.lastReportedStage~=stage or runtime.lastReportedDetail~=text then
+    if write("status.json",{loaded=true,installed=true,progressIsolated=true,snapshotError=true,
+      error="runtime_stage_failed",stage=stage,detail=text,sessionId=config.sessionId,role=config.role}) then
+      runtime.lastReportedStage=stage
+      runtime.lastReportedDetail=text
+    end
+  end
+end
+local function guarded(stage,callback)
+  local ok,detail=pcall(callback)
+  if not ok then reportStageError(stage,detail) end
+  return ok
 end
 if endRequested() then
   local latest=read("session-config.json")
@@ -49,10 +84,10 @@ local function markArrays(frame)
   if not frame.public.activeSeat then frame.public.activeSeat=json.null end
 end
 local function snapshot()
-  if runtime.ended or endRequested() then return end
-  if not (GameObject and GameObject.GetTable) then return end
+  if runtime.ended or endRequested() then return true end
+  if not (GameObject and GameObject.GetTable) then return true end
   local gameTable=GameObject:GetTable()
-  if not gameTable or not gameTable.players or #gameTable.players~=5 then return end
+  if not gameTable or not gameTable.players or #gameTable.players~=5 then return true end
   runtime.sequence=runtime.sequence+1
   local frame=adapter.capture(gameTable,{sessionId=config.sessionId,handId=gameTable.handNumber or 0,
     turnId=runtime.turnId,sequence=runtime.sequence,activeSeat=runtime.activeSeat,street=runtime.street,handTotal=handTotal})
@@ -60,7 +95,10 @@ local function snapshot()
   frame.public.potAwards=potAwards
   frame.public.tournamentWinner=runtime.tournamentWinner
   markArrays(frame)
-  write("host-frame.json",frame)
+  if not write("host-frame.json",frame) then
+    runtime.snapshotFailed=true
+    return nil
+  end
   return frame
 end
 local function disableInput()
@@ -101,13 +139,13 @@ local function updateInput(gameTable)
   local own
   for _,player in ipairs(view.public.players) do if player.seat==config.localSeat then own=player end end
   if not own then return end
-  AgentHide("ui_player_buttonFoldSkipParent",true)
-  AgentSetSelectable("ui_player_buttonFoldSkip",false)
   inputProxy.chips=own.chips;inputProxy.chipsInPot=own.contribution
   inputProxy.folded=own.folded;inputProxy.allIn=own.allIn
   if config.role=="host" then inputProxy.cHand=gameTable.players[seatIndices[config.localSeat]].cHand end
   HumanPlayerUI_SetPlayer(inputProxy)
-  if config.role=="host" and #view.private.cards==2 then adapter.renderPrivateHand(gameTable,config.localSeat,view.private.cards) end
+  if config.role=="host" and #view.private.cards==2 then
+    pcall(adapter.renderPrivateHand,gameTable,config.localSeat,view.private.cards)
+  end
   local awards=view.public.potAwards
   local winner=view.public.tournamentWinner
   for seat,name in pairs(seatNames) do
@@ -121,19 +159,19 @@ local function updateInput(gameTable)
     end
     if eliminated then suffix=suffix .. " [FORA]" end
     if winner==seat then suffix=suffix .. " [CAMPEÃO]" end
-    AgentSetProperty(label,kText,caption .. suffix)
+    pcall(AgentSetProperty,label,kText,caption .. suffix)
   end
   local active=view.public.activeSeat
-  if active~=json.null then LogicSet("sActivePlayer",seatNames[active] or "") end
+  if active~=json.null then pcall(LogicSet,"sActivePlayer",seatNames[active] or "") end
   local allowed=(not winner or winner==json.null) and active==config.localSeat and not own.folded and not own.allIn and not own.eliminated
     and runtime.pendingLocalTurn~=view.public.turnId
   if allowed and uiTurn~=view.public.turnId then
     uiTurn=view.public.turnId
     if config.role=="client" then gameTable.callValue=own.contribution+view.public.toCall end
-    LogicSet("iLastRaiseAmount",math.max(0,view.public.minimumRaise-view.public.toCall))
-    HumanPlayerUI_ResetSlider();inputProxy:SetBetValueFromSlider(0)
-    AgentSetProperty("btn_call",kTextNode,view.public.toCall==0 and "btn_check" or "btn_call")
-    ChorePlay("ui_player_activate.chore");LogicSet("Enable Betting UI",true)
+    pcall(LogicSet,"iLastRaiseAmount",math.max(0,view.public.minimumRaise-view.public.toCall))
+    pcall(HumanPlayerUI_ResetSlider);pcall(inputProxy.SetBetValueFromSlider,inputProxy,0)
+    pcall(AgentSetProperty,"btn_call",kTextNode,view.public.toCall==0 and "btn_check" or "btn_call")
+    pcall(ChorePlay,"ui_player_activate.chore");pcall(LogicSet,"Enable Betting UI",true)
   elseif not allowed and uiTurn then disableInput() end
 end
 local function originalSeatBot(player,state)
@@ -169,10 +207,13 @@ local function replica(gameTable)
   for _,item in ipairs(view.public.players) do
     local player=gameTable.players[seatIndices[item.seat]]
     player.chips=item.chips;player.chipsInPot=item.contribution;player.allIn=item.allIn;player.folded=item.folded
-    LogicSet("iChipcount_" .. player:GetName(),item.chips)
-    AgentSetProperty("txt_chipcount_" .. player:GetName(),kText,UI_ChipsToString(item.chips))
+    pcall(LogicSet,"iChipcount_" .. player:GetName(),item.chips)
+    pcall(AgentSetProperty,player.chipTextAgent or ("txt_chipcount_" .. player:GetName()),kText,UI_ChipsToString(item.chips))
     if newHand and not item.eliminated then
-      for i=1,2 do ChorePlay(player.dealChores[i]);Wait(0.17) end
+      for i=1,2 do
+        if not pcall(ChorePlay,player.dealChores[i]) then error("deal_chore_failed") end
+        Wait(0.17)
+      end
     end
   end
   local community=CardContainer()
@@ -192,18 +233,26 @@ local function replica(gameTable)
       elseif not player.showingHoleCards then player:ShowHoleCardUI() end
     end
   end
-  gameTable:RenderCards();LogicSet("iPotValue",view.public.pot)
-  adapter.updateGuestPrivateHand(gameTable,config.localSeat,view.private.cards)
-  if newHand then ChorePlay("ui_player_potActivate.chore") end
-  for i=1,#view.public.communityCards do AgentHide("obj_cardComm" .. i,false) end
-  if #view.public.communityCards>=3 then for i=1,3 do AgentHide("obj_cardPokerFlop" .. i,false) end end
-  if #view.public.communityCards>=4 then AgentHide("obj_cardPokerTurn",false) end
-  if #view.public.communityCards>=5 then AgentHide("obj_cardPokerRiver",false) end
+  if not pcall(gameTable.RenderCards,gameTable) then error("render_cards_failed") end
+  pcall(LogicSet,"iPotValue",view.public.pot)
+  if not pcall(adapter.updateGuestPrivateHand,gameTable,config.localSeat,view.private.cards) then
+    error("private_cards_failed")
+  end
+  if #view.private.cards==2 and not own.showingHoleCards then
+    if not pcall(own.ShowHoleCardUI,own) then error("private_hud_failed") end
+  end
+  if newHand then pcall(ChorePlay,"ui_player_potActivate.chore") end
+  for i=1,#view.public.communityCards do pcall(AgentHide,"obj_cardComm" .. i,false) end
+  if #view.public.communityCards>=3 then for i=1,3 do pcall(AgentHide,"obj_cardPokerFlop" .. i,false) end end
+  if #view.public.communityCards>=4 then pcall(AgentHide,"obj_cardPokerTurn",false) end
+  if #view.public.communityCards>=5 then pcall(AgentHide,"obj_cardPokerRiver",false) end
   local events=view.public.recentActions
   if events and events~=json.null then
     for _,event in ipairs(events) do
       if event.turnId>(lastVisualTurn or 0) then
-        adapter.playAction(gameTable.players[seatIndices[event.seat]],event)
+        if not pcall(adapter.playAction,gameTable.players[seatIndices[event.seat]],event) then
+          error("action_animation_failed")
+        end
         lastVisualTurn=event.turnId
       end
     end
@@ -235,13 +284,13 @@ local function replica(gameTable)
     end
     if view.public.street=="complete" and #amounts>0 then potText=table.concat(amounts,"  |  ") end
   end
-  AgentSetProperty("txt_potAmount",kText,potText)
-  CameraManager_SetActiveCamera()
+  pcall(AgentSetProperty,"txt_potAmount",kText,potText)
+  pcall(CameraManager_SetActiveCamera)
   lastViewSequence=view.public.sequence
   lastReplicaStreet=view.public.street
 end
 local function startIfRequested()
-  if runtime.inGame then return end
+  if runtime.inGame or not runtime.nativeStartPending then return end
   local request=read("start.json")
   if not request or request.sessionId~=config.sessionId then return end
   local latest=read("session-config.json")
@@ -266,6 +315,16 @@ local function awaitAction(player,state)
       return original.aiEvaluate(player,state)
     end
     local action=read("command.json")
+    local cancellation=read("command-cancel.json")
+    if cancellation and cancellation.sessionId==config.sessionId and cancellation.handId==gameTable.handNumber
+      and cancellation.turnId==runtime.turnId and cancellation.seat==runtime.activeSeat then
+      if action and action.sequence==cancellation.sequence then
+        os.remove(path("command.json"));action=nil
+      elseif action and action.sequence>cancellation.sequence then
+        os.remove(path("command-cancel.json"));cancellation=nil
+      end
+      if cancellation and (not action or action.sequence==cancellation.sequence) then os.remove(path("command-cancel.json")) end
+    end
     if action and action.sessionId==config.sessionId and action.handId==gameTable.handNumber and action.turnId==runtime.turnId
       and action.seat==runtime.activeSeat and type(action.sequence)=="number" and action.sequence==math.floor(action.sequence)
       and action.sequence>runtime.lastCommand then
@@ -296,7 +355,6 @@ local function createInputProxy(gameTable)
     if config.role=="host" and not runtime.tournamentWinner and LogicGet("bWaitingToDeal") then GameObject:OnButtonDeal() end
   end
   proxy.OnMouseLUp=function(self,button)
-    if button and AgentGetName(button)=="ui_player_buttonFoldSkip" then return end
     return HumanPlayer.OnMouseLUp(self,button)
   end
   return proxy
@@ -405,22 +463,31 @@ local function install()
     if incoming and incoming.public.sessionId==config.sessionId and incoming.private.seat==config.localSeat then view=incoming end
     local error=read("action-error.json")
     if error and view and error.sessionId==config.sessionId and error.turnId==view.public.turnId then runtime.pendingLocalTurn=nil;os.remove(path("action-error.json")) end
-    local stage="bindings"
-    local ok=pcall(function()
-      if not runtime.agentBindings and SceneIsActive("ui_player") then
-        write("ui-agents.json",{agents=json.array(SceneGetAgentNames("ui_player.scene"))});runtime.agentBindings=true
-      end
-      stage="table"
-      if config.role=="host" then
+    local failed=false
+    if not runtime.agentBindings then
+      if guarded("bindings",function()
+        if SceneIsActive("ui_player.scene") then
+          if write("ui-agents.json",{agents=json.array(SceneGetAgentNames("ui_player.scene"))}) then
+            runtime.agentBindings=true
+          else
+            error("agent_manifest_write_failed")
+          end
+        end
+      end) then failed=true end
+    end
+    if config.role=="host" then
+      if not guarded("snapshot",function()
         local latest=read("session-config.json");if latest and latest.sessionId==config.sessionId then config.controlledSeats=latest.controlledSeats end
-        snapshot()
-      else replica(GameObject:GetTable()) end
-      stage="input";updateInput(GameObject:GetTable())
-    end)
-    if not ok then
-      if write("status.json",{loaded=true,installed=true,progressIsolated=true,snapshotError=true,stage=stage,sessionId=config.sessionId,role=config.role}) then runtime.snapshotFailed=true end
-    elseif runtime.snapshotFailed then
-      if write("status.json",{loaded=true,installed=true,progressIsolated=true,snapshotError=false,sessionId=config.sessionId,role=config.role}) then runtime.snapshotFailed=false end
+        if not snapshot() then error("host_frame_write_failed") end
+      end) then failed=true end
+    else
+      if not guarded("replica",function() replica(GameObject:GetTable()) end) then failed=true end
+    end
+    if not guarded("input",function() updateInput(GameObject:GetTable()) end) then failed=true end
+    if not failed and runtime.snapshotFailed then
+      if write("status.json",{loaded=true,installed=true,progressIsolated=true,snapshotError=false,sessionId=config.sessionId,role=config.role}) then
+        runtime.snapshotFailed=false;runtime.lastReportedStage=nil;runtime.lastReportedDetail=nil
+      end
     end
     repeat WaitForNextFrame();elapsed=elapsed+GetAverageFrameTime() until elapsed>=0.1
     elapsed=0

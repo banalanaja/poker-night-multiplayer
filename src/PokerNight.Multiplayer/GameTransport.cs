@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
@@ -43,6 +44,8 @@ public sealed class GameTransport : IAsyncDisposable
     private long lastFrame = -1;
     private long hostActionSequence;
     private long disconnectedSequence;
+    private long pendingSince;
+    private static readonly TimeSpan ActionTimeout = TimeSpan.FromSeconds(10);
     private bool started;
     private long lastHand;
     private readonly HashSet<Seat> disconnected = new();
@@ -181,7 +184,11 @@ public sealed class GameTransport : IAsyncDisposable
     private bool TryDispatch(Guid connection, Seat seat, PlayerAction action, PublicTableState table)
     {
         if (pendingAction is not null || !authority.TryAccept(connection, seat, action, table, out _)) return false;
-        try { pendingAction = new(connection, runtime.SendAction(seat, action)); }
+        try
+        {
+            pendingAction = new(connection, runtime.SendAction(seat, action));
+            pendingSince = Stopwatch.GetTimestamp();
+        }
         catch
         {
             authority.ReleaseRejectedTurn(action.SessionId, action.HandId, action.TurnId);
@@ -195,12 +202,26 @@ public sealed class GameTransport : IAsyncDisposable
     {
         if (pendingAction is not { } pending) return null;
         var command = pending.Command;
+        if (Stopwatch.GetElapsedTime(pendingSince) >= ActionTimeout)
+        {
+            try { runtime.CancelAction(command); }
+            catch (IOException)
+            {
+                pendingSince = Stopwatch.GetTimestamp();
+                return null;
+            }
+            pendingAction = null;
+            pendingSince = 0;
+            authority.ReleaseRejectedTurn(command.SessionId, command.HandId, command.TurnId);
+            return pending;
+        }
         var result = runtime.ReadActionResult();
         if (result is not null && result.SessionId == command.SessionId && result.HandId == command.HandId &&
             result.TurnId == command.TurnId && result.Sequence == command.Sequence &&
             result.Seat == command.Seat && result.Action == command.Action)
         {
             pendingAction = null;
+            pendingSince = 0;
             if (result.Accepted) return null;
             if (result.Fatal || pending.Connection == Guid.Empty)
                 throw new InvalidDataException("O motor do jogo não conseguiu aplicar a ação. A sessão foi encerrada.");
@@ -208,7 +229,11 @@ public sealed class GameTransport : IAsyncDisposable
             return pending;
         }
         // The engine can advance before the next IPC poll.
-        if (table.HandId != command.HandId || table.TurnId != command.TurnId) pendingAction = null;
+        if (table.HandId != command.HandId || table.TurnId != command.TurnId)
+        {
+            pendingAction = null;
+            pendingSince = 0;
+        }
         return null;
     }
 
@@ -280,13 +305,15 @@ public sealed class GameTransport : IAsyncDisposable
                     }
                 }
                 if (frame.Public.Sequence <= lastFrame) continue;
-                lastFrame = frame.Public.Sequence;
                 var names = lobby.Snapshot().Seats.ToDictionary(x => x.Seat, x => x.IsBot ? "Bot" : x.Nickname);
+                bool hostViewReady = true;
                 if (lobby.FindSeat(lobby.HostConnectionId) is { } hostSeat)
                 {
                     var own = PrivacyProjection.ForSeat(frame, hostSeat);
-                    runtime.Show(new(own.Public, own.Private, names));
+                    try { hostViewReady = runtime.Show(new(own.Public, own.Private, names)); }
+                    catch (IOException) { hostViewReady = false; }
                 }
+                if (hostViewReady) lastFrame = frame.Public.Sequence;
                 foreach (var peer in JoinedPeers())
                 {
                     if (lobby.FindSeat(peer.Id) is not { } seat) continue;

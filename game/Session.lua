@@ -12,7 +12,7 @@ function M.isActive(sessionId, read)
 end
 
 function M.clearPrivateFiles(directory)
-  for _,name in ipairs({"host-frame.json","host-frame.json.tmp","view.json","view.json.tmp"}) do
+  for _,name in ipairs({"host-frame.json","host-frame.json.tmp","view.json","view.json.tmp","command-cancel.json"}) do
     os.remove(directory .. "/" .. name)
   end
 end
